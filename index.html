@@ -1,0 +1,2079 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hydroscan — Water Safety Screening</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --surface-alt: #F1F5F9;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --text: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --primary: #0F4C81;
+      --primary-hover: #0B3A63;
+      --primary-soft: #EFF6FF;
+      --safe-bg: #ECFDF5; --safe-border: #A7F3D0; --safe-text: #065F46; --safe-dot: #10B981;
+      --caution-bg: #FFFBEB; --caution-border: #FDE68A; --caution-text: #92400E; --caution-dot: #F59E0B;
+      --unsafe-bg: #FEF2F2; --unsafe-border: #FECACA; --unsafe-text: #991B1B; --unsafe-dot: #EF4444;
+      --radius: 12px; --radius-sm: 8px;
+      --shadow-sm: 0 1px 2px rgba(15,23,42,.05);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      line-height: 1.55; -webkit-font-smoothing: antialiased;
+    }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+
+    /* Header */
+    header {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(255,255,255,.97); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner {
+      max-width: 1140px; margin: 0 auto; padding: 12px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; background: none; border: none; cursor: pointer; text-align: left; color: var(--text); }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px; background: var(--primary); color: #FFF;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .brand-title { font-weight: 700; font-size: 16px; letter-spacing: -0.02em; line-height: 1.15; }
+    .brand-sub { font-size: 11.5px; color: var(--text-muted); font-weight: 500; }
+
+    .header-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    nav.tabs {
+      display: inline-flex; background: var(--surface-alt); padding: 3px;
+      border-radius: 10px; border: 1px solid var(--border); flex-wrap: wrap;
+    }
+    nav.tabs button {
+      border: none; background: transparent; color: var(--text-secondary);
+      font-size: 13px; font-weight: 500; padding: 6px 12px; border-radius: 7px;
+      display: inline-flex; align-items: center; gap: 6px; cursor: pointer; transition: all .15s;
+    }
+    nav.tabs button:hover { color: var(--text); }
+    nav.tabs button.active { background: var(--surface); color: var(--primary); font-weight: 600; box-shadow: var(--shadow-sm); }
+
+    .lang-toggle { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
+    .lang-toggle button { border: none; background: transparent; padding: 6px 10px; font-size: 12px; font-weight: 600; color: var(--text-muted); cursor: pointer; }
+    .lang-toggle button.active { background: var(--primary); color: #FFF; }
+
+    main { max-width: 1140px; margin: 0 auto; padding: 22px 20px 64px; }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Cards & Layout */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow-sm); }
+    .card + .card { margin-top: 16px; }
+    .label-xs { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; color: var(--text-muted); }
+    .section-title { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 4px; }
+    .section-desc { font-size: 13.5px; color: var(--text-secondary); }
+
+    .intro-card {
+      display: grid; grid-template-columns: 1.55fr 1fr; gap: 18px; align-items: center;
+      background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
+    }
+    .intro-card h1 { font-size: 25px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.2; margin: 4px 0 8px; }
+    .intro-card p { font-size: 14px; color: var(--text-secondary); max-width: 64ch; }
+    .steps-strip {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      background: var(--surface-alt); padding: 12px; border-radius: 10px; border: 1px solid var(--border);
+    }
+    .step-box { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+    .step-num { font-size: 11px; font-weight: 700; color: var(--primary); margin-bottom: 2px; }
+    .step-txt { font-size: 12px; color: var(--text-secondary); line-height: 1.35; }
+
+    .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; align-items: start; }
+    .grid-2-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
+      font-size: 13px; font-weight: 600; padding: 8px 13px; border-radius: var(--radius-sm);
+      cursor: pointer; transition: all .14s; text-decoration: none;
+    }
+    .btn:hover { background: var(--surface-alt); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #FFF; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    /* Mode Switcher inside Scanner */
+    .mode-tabs {
+      display: inline-flex; background: var(--surface-alt); padding: 3px; border-radius: 9px;
+      border: 1px solid var(--border); margin-bottom: 14px; width: 100%;
+    }
+    .mode-tabs button {
+      flex: 1; border: none; background: transparent; padding: 8px 10px; border-radius: 7px;
+      font-size: 13px; font-weight: 600; color: var(--text-secondary); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .mode-tabs button.active { background: var(--surface); color: var(--primary); box-shadow: var(--shadow-sm); }
+    .scan-panel { display: none; }
+    .scan-panel.active { display: block; }
+
+    /* Camera / Photo Stage */
+    .scanner-stage {
+      position: relative; width: 100%; background: #0F172A; border-radius: 10px;
+      overflow: hidden; border: 1px solid var(--border-strong); aspect-ratio: 4/3;
+      display: flex; align-items: center; justify-content: center; touch-action: none;
+    }
+    #cameraVideo {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none;
+    }
+    #cameraVideo.live { display: block; }
+    #scannerCanvas { position: relative; z-index: 2; width: 100%; height: 100%; display: block; cursor: crosshair; }
+    .stage-placeholder {
+      position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; padding: 20px; text-align: center;
+      color: #CBD5E1; gap: 8px; pointer-events: none;
+    }
+    .stage-placeholder.hidden { display: none; }
+
+    .diag-banner {
+      margin-top: 10px; font-size: 12.5px; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid var(--caution-border); background: var(--caution-bg); color: var(--caution-text);
+      display: none; line-height: 1.45;
+    }
+    .diag-banner.show { display: block; }
+    .diag-banner.info { border-color: #BFDBFE; background: var(--primary-soft); color: #1E3A8A; }
+    .diag-banner code { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; background: rgba(15,23,42,.08); padding: 1px 5px; border-radius: 4px; }
+
+    /* Visual Strip + Live RGB Sliders */
+    .strip-matcher {
+      display: grid; grid-template-columns: 92px 1fr; gap: 14px; align-items: stretch;
+      background: #1E293B; color: #F8FAFC; border-radius: 10px; padding: 14px;
+    }
+    .visual-strip {
+      background: #F8FAFC; border-radius: 10px; padding: 10px 8px;
+      display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+      gap: 10px; border: 2px solid #CBD5E1;
+    }
+    .visual-pad {
+      width: 58px; height: 58px; border-radius: 8px; border: 2px solid rgba(15,23,42,.22);
+      display: flex; align-items: flex-end; justify-content: center; padding: 3px;
+      transition: background-color .08s linear;
+    }
+    .visual-pad span {
+      font-size: 9.5px; font-weight: 700; background: rgba(15,23,42,.65); color: #FFF;
+      padding: 1px 5px; border-radius: 4px; letter-spacing: .02em;
+    }
+    .sliders-col { display: flex; flex-direction: column; gap: 10px; justify-content: space-between; }
+    .pad-slider-card {
+      background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
+      border-radius: 8px; padding: 9px 11px;
+    }
+    .pad-slider-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px;
+      font-size: 12.5px; font-weight: 600;
+    }
+    .pad-slider-rgb { font-size: 11.5px; color: #94A3B8; }
+    .rgb-slider-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .rgb-slider-item label {
+      display: flex; justify-content: space-between; font-size: 11px; color: #CBD5E1; margin-bottom: 2px;
+    }
+    .rgb-slider-item input[type=range] {
+      width: 100%; accent-color: #14B8A6; cursor: pointer; height: 6px;
+    }
+    .quick-swatches { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+    .swatch-btn {
+      width: 22px; height: 18px; border-radius: 4px; border: 1.5px solid rgba(255,255,255,.45);
+      cursor: pointer; transition: transform .1s;
+    }
+    .swatch-btn:hover { transform: scale(1.18); border-color: #FFF; }
+
+    /* Timers */
+    .timer-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .timer-card {
+      background: var(--surface-alt); border: 1px solid var(--border); border-radius: 9px;
+      padding: 9px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .timer-display { font-size: 16px; font-weight: 700; }
+    .timer-card.done { background: var(--safe-bg); border-color: var(--safe-border); }
+
+    /* Verdict Banner */
+    .verdict { border-radius: var(--radius); padding: 20px; border: 1.5px solid var(--border); display: flex; flex-direction: column; gap: 14px; }
+    .verdict.safe { background: var(--safe-bg); border-color: var(--safe-border); color: var(--safe-text); }
+    .verdict.caution { background: var(--caution-bg); border-color: var(--caution-border); color: var(--caution-text); }
+    .verdict.unsafe { background: var(--unsafe-bg); border-color: var(--unsafe-border); color: var(--unsafe-text); }
+    .verdict-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .verdict-heading-wrap { display: flex; align-items: flex-start; gap: 12px; }
+    .verdict-icon { width: 42px; height: 42px; border-radius: 10px; background: rgba(255,255,255,.8); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .verdict-kicker { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; opacity: .85; }
+    .verdict-title { font-size: 23px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+    .verdict-sample { font-size: 12px; font-weight: 600; background: rgba(255,255,255,.85); padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(15,23,42,.08); color: var(--text); }
+    .verdict-summary { font-size: 14.5px; color: var(--text); }
+
+    .metric-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .mini-metric { background: rgba(255,255,255,.92); border: 1px solid rgba(15,23,42,.08); border-radius: 10px; padding: 11px 13px; color: var(--text); }
+    .mini-metric-val { font-size: 21px; font-weight: 700; margin: 2px 0; }
+    .mini-metric-status { font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+    .dot-safe { background: var(--safe-dot); }
+    .dot-caution { background: var(--caution-dot); }
+    .dot-unsafe { background: var(--unsafe-dot); }
+
+    .guidance-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px 16px; color: var(--text); }
+    .guidance-box h3 { font-size: 13.5px; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+    .guidance-list { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; color: var(--text-secondary); }
+    .guidance-list li { display: flex; gap: 8px; align-items: flex-start; }
+    .guidance-list strong { color: var(--text); }
+
+    /* Symbol Tooltip Trigger (?) — rendered via viewport-aware fixed popup so table overflow never clips it */
+    .tip {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 16px; height: 16px; border-radius: 50%; background: #E2E8F0; color: #334155;
+      font-size: 10.5px; font-weight: 700; cursor: help; margin-left: 4px;
+      vertical-align: middle; border: none; transition: background-color .15s, color .15s;
+      line-height: 1; padding: 0;
+    }
+    .tip:hover, .tip:focus-visible, .tip.tip-open {
+      background: var(--primary); color: #FFFFFF; outline: none;
+    }
+    .floating-tooltip {
+      position: fixed; top: 0; left: 0; z-index: 9999;
+      max-width: min(290px, calc(100vw - 24px));
+      width: max-content;
+      background: #0F172A; color: #F8FAFC;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 12px; font-weight: 400; line-height: 1.45;
+      white-space: normal; word-wrap: break-word; overflow-wrap: break-word;
+      padding: 9px 12px; border-radius: 8px;
+      box-shadow: 0 10px 26px rgba(15,23,42,.28);
+      pointer-events: none; opacity: 0; visibility: hidden;
+      transition: opacity .12s ease; text-align: left;
+    }
+    .floating-tooltip.visible { opacity: 1; visibility: visible; }
+    .floating-tooltip::before {
+      content: ''; position: absolute; width: 8px; height: 8px;
+      background: #0F172A; transform: rotate(45deg);
+      left: var(--arrow-left, 50%); margin-left: -4px;
+    }
+    .floating-tooltip.pos-top::before { bottom: -4px; }
+    .floating-tooltip.pos-bottom::before { top: -4px; }
+
+    /* Collapsible Glossary */
+    details.glossary { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 18px; }
+    details.glossary summary { cursor: pointer; font-weight: 700; font-size: 14px; color: var(--primary); list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    details.glossary summary::-webkit-details-marker { display: none; }
+    .glossary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+    .gloss-item { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 12.5px; color: var(--text-secondary); }
+    .gloss-item strong { display: block; color: var(--text); font-size: 13px; margin-bottom: 2px; }
+
+    /* Range Gauges on Details */
+    .gauge-card { border: 1px solid var(--border); border-radius: 10px; padding: 14px; background: var(--surface); }
+    .gauge-bar { position: relative; height: 10px; border-radius: 999px; background: #E2E8F0; margin: 10px 0 6px; overflow: hidden; }
+    .gauge-safe { position: absolute; top: 0; bottom: 0; background: #10B981; opacity: .38; }
+    .gauge-marker { position: absolute; top: -3px; width: 4px; height: 16px; border-radius: 2px; background: #0F172A; transform: translateX(-50%); }
+
+    /* Tables & Badges */
+    .table-wrap { overflow-x: auto; margin-top: 12px; border: 1px solid var(--border); border-radius: 9px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    th { background: var(--surface-alt); color: var(--text-secondary); font-weight: 600; padding: 9px 11px; border-bottom: 1px solid var(--border); white-space: nowrap; font-size: 12px; }
+    td { padding: 9px 11px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    .swatch { width: 22px; height: 22px; border-radius: 5px; border: 1px solid rgba(15,23,42,.2); display: inline-block; vertical-align: middle; }
+    .badge { display: inline-flex; align-items: center; font-size: 11.5px; font-weight: 600; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+    .badge-safe { background: var(--safe-bg); color: var(--safe-text); border: 1px solid var(--safe-border); }
+    .badge-caution { background: var(--caution-bg); color: var(--caution-text); border: 1px solid var(--caution-border); }
+    .badge-unsafe { background: var(--unsafe-bg); color: var(--unsafe-text); border: 1px solid var(--unsafe-border); }
+    .badge-info { background: var(--primary-soft); color: var(--primary); border: 1px solid #BFDBFE; }
+
+    .notice { background: var(--primary-soft); border: 1px solid #BFDBFE; color: #1E3A8A; border-radius: var(--radius-sm); padding: 11px 13px; font-size: 12.5px; display: flex; gap: 9px; align-items: flex-start; }
+    .chart-box { border: 1px solid var(--border); border-radius: 10px; padding: 14px; background: var(--surface); }
+    .chart-box h4 { font-size: 13.5px; font-weight: 700; margin-bottom: 2px; }
+    .chart-box .sub { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
+    .chart-svg { width: 100%; height: auto; display: block; }
+
+    .pill {
+      border: 1px solid var(--border); background: var(--surface); color: var(--text-secondary);
+      padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; text-align: left;
+    }
+    .pill:hover { border-color: var(--primary); color: var(--primary); }
+    .pill.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); font-weight: 600; }
+
+    footer {
+      max-width: 1140px; margin: 0 auto; padding: 18px 20px 32px;
+      border-top: 1px solid var(--border); font-size: 12px; color: var(--text-muted);
+      display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+
+    @media (max-width: 920px) {
+      .intro-card, .grid-2, .grid-2-eq, .glossary-grid { grid-template-columns: 1fr; }
+      .steps-strip, .metric-strip, .grid-3 { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 620px) {
+      .steps-strip, .metric-strip, .grid-3, .timer-row, .strip-matcher, .rgb-slider-grid { grid-template-columns: 1fr; }
+      .visual-strip { flex-direction: row; justify-content: space-around; }
+    }
+    @media print {
+      header, .no-print, .floating-tooltip { display: none !important; }
+      .view { display: block !important; page-break-after: always; }
+      .card { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <button type="button" class="brand" data-go="overview">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+      </span>
+      <div>
+        <div class="brand-title">Hydroscan</div>
+        <div class="brand-sub" data-i18n="brandSub">HydroStrip 4-Pad Water Screening</div>
+      </div>
+    </button>
+
+    <div class="header-controls">
+      <nav class="tabs" aria-label="Primary Navigation">
+        <button type="button" data-page="overview" class="active" data-i18n="navOverview">Quick Check</button>
+        <button type="button" data-page="details" data-i18n="navDetails">Detailed Results</button>
+        <button type="button" data-page="history" data-i18n="navHistory">History</button>
+        <button type="button" data-page="calibration" data-i18n="navCalibration">Calibration &amp; Lab</button>
+      </nav>
+      <div class="lang-toggle" role="group" aria-label="Language">
+        <button type="button" id="langEN" class="active">EN</button>
+        <button type="button" id="langMN">MN</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ==================== VIEW 1: QUICK CHECK (GENERAL USERS) ==================== -->
+  <section id="view-overview" class="view active">
+    <div class="card intro-card">
+      <div>
+        <div class="label-xs" data-i18n="introKicker">Household &amp; Field Water Screening</div>
+        <h1 data-i18n="introTitle">Check if your water is safe to use</h1>
+        <p data-i18n="introBody">
+          Hydroscan reads 4-pad natural water test strips (Red Cabbage, Turmeric, Black Tea, and Starch + NaI) calibrated to MNS 0900:2018 drinking water limits. Scan your strip with a camera/photo or match its colors with the visual strip sliders to get a clear safety verdict. Full technical measurements live on separate tabs.
+        </p>
+      </div>
+      <div class="steps-strip">
+        <div class="step-box">
+          <div class="step-num" data-i18n="step1Num">Step 1</div>
+          <div class="step-txt" data-i18n="step1">Dip strip for 5 seconds, then wait 60 seconds.</div>
+        </div>
+        <div class="step-box">
+          <div class="step-num" data-i18n="step2Num">Step 2</div>
+          <div class="step-txt" data-i18n="step2">Scan with camera/photo or match pad colors visually.</div>
+        </div>
+        <div class="step-box">
+          <div class="step-num" data-i18n="step3Num">Step 3</div>
+          <div class="step-txt" data-i18n="step3">See your safety verdict and health guidance instantly.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top:16px;">
+      <!-- LEFT: SCANNER (VISUAL STRIP SLIDERS + CAMERA/PHOTO) -->
+      <div class="card">
+        <div class="mode-tabs" role="tablist">
+          <button type="button" id="tabVisual" class="active" data-i18n="modeVisual">Match Strip Colors (Sliders)</button>
+          <button type="button" id="tabCamera" data-i18n="modeCamera">Camera &amp; Photo Scan</button>
+        </div>
+
+        <!-- PANEL A: VISUAL STRIP + LIVE RGB SLIDERS -->
+        <div id="panel-visual" class="scan-panel active">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+            <p class="section-desc" data-i18n="visualDesc">Tap a quick color swatch or move the R, G, B sliders until the strip on the left matches your physical test strip.</p>
+            <button type="button" class="btn btn-sm" id="btnSaveVisual" data-i18n="btnSaveHistory">Save to History</button>
+          </div>
+          <div class="strip-matcher">
+            <div class="visual-strip" id="visualStripWrap" aria-label="Live 4-pad test strip preview">
+              <div class="visual-pad" id="vPad_cab"><span>pH</span></div>
+              <div class="visual-pad" id="vPad_turm"><span>pH+</span></div>
+              <div class="visual-pad" id="vPad_iron"><span>Fe</span></div>
+              <div class="visual-pad" id="vPad_cl2"><span>Cl₂</span></div>
+            </div>
+            <div class="sliders-col" id="slidersCol"></div>
+          </div>
+        </div>
+
+        <!-- PANEL B: LIVE CAMERA & PHOTO SCANNER -->
+        <div id="panel-camera" class="scan-panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+            <span class="section-desc" data-i18n="camDesc">Align W (White Card) and pads 1–4 over your strip in diffuse light (no flash).</span>
+            <div class="btn-row">
+              <button type="button" class="btn btn-sm" id="btnOrient">Vertical</button>
+              <button type="button" class="btn btn-sm" id="btnResetBoxes" data-i18n="btnReset">Reset</button>
+            </div>
+          </div>
+
+          <div class="scanner-stage">
+            <video id="cameraVideo" playsinline muted autoplay></video>
+            <canvas id="scannerCanvas" width="800" height="600"></canvas>
+            <div class="stage-placeholder" id="stagePlaceholder">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <div style="font-weight:600; font-size:13.5px;" data-i18n="stagePhTitle">Live Camera or Strip Photo Preview</div>
+              <div style="font-size:12px; max-width:36ch;" data-i18n="stagePhSub">Start camera (requires HTTPS or localhost) or tap "Take / Upload Photo" to use your device camera directly.</div>
+            </div>
+          </div>
+
+          <div id="camDiag" class="diag-banner"></div>
+
+          <div class="btn-row" style="margin-top:10px;">
+            <button type="button" class="btn btn-primary" id="btnStartCam" data-i18n="btnStartCam">Start Live Camera</button>
+            <button type="button" class="btn" id="btnFlipCam" disabled data-i18n="btnFlipCam">Switch Lens</button>
+            <button type="button" class="btn btn-primary" id="btnCapture" disabled data-i18n="btnCapture">Capture &amp; Read</button>
+            <button type="button" class="btn" id="btnStopCam" style="display:none;" data-i18n="btnStopCam">Stop</button>
+            <label class="btn" for="photoInput" style="cursor:pointer;" data-i18n="btnUploadPhoto">Take / Upload Photo</label>
+            <input type="file" id="photoInput" accept="image/*" capture="environment" style="display:none;" />
+            <button type="button" class="btn" id="btnResample" style="display:none;" data-i18n="btnResample">Re-Read Photo</button>
+          </div>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:6px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+            <span data-i18n="camDragHint">Drag W and 1–4 boxes directly on the image.</span>
+            <span class="mono" id="lightQuality"></span>
+          </div>
+        </div>
+
+        <!-- SHARED TIMERS -->
+        <div class="timer-row">
+          <div class="timer-card" id="dipTimerCard">
+            <div>
+              <div class="label-xs" data-i18n="dipTimerLbl">1. Dip Strip (5 s)</div>
+              <div class="timer-display mono" id="dipTimerVal">05s</div>
+            </div>
+            <button type="button" class="btn btn-sm" id="btnDipTimer">Start</button>
+          </div>
+          <div class="timer-card" id="waitTimerCard">
+            <div>
+              <div class="label-xs" data-i18n="waitTimerLbl">2. Reaction Wait (60 s)</div>
+              <div class="timer-display mono" id="waitTimerVal">60s</div>
+            </div>
+            <button type="button" class="btn btn-sm" id="btnWaitTimer">Start</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: SIMPLE VERDICT FOR GENERAL USERS -->
+      <div style="display:flex; flex-direction:column; gap:14px;">
+        <div class="verdict caution" id="verdictBox">
+          <div class="verdict-top">
+            <div class="verdict-heading-wrap">
+              <div class="verdict-icon" id="verdictIcon"></div>
+              <div>
+                <div class="verdict-kicker" id="verdictKicker" data-i18n="verdictKicker">Screening Verdict</div>
+                <div class="verdict-title" id="verdictTitle">—</div>
+              </div>
+            </div>
+            <div class="verdict-sample" id="verdictSampleBadge">—</div>
+          </div>
+
+          <p class="verdict-summary" id="verdictSummary">—</p>
+          <div class="metric-strip" id="overviewMetrics"></div>
+
+          <div class="guidance-box">
+            <h3 data-i18n="riskHeading">What this means &amp; potential health risks</h3>
+            <ul class="guidance-list" id="guidanceList"></ul>
+          </div>
+
+          <div class="btn-row no-print" style="justify-content:space-between;">
+            <button type="button" class="btn btn-primary" data-go="details" data-i18n="ctaDetails">Explore Detailed Measurements</button>
+            <button type="button" class="btn" id="btnQuickSave" data-i18n="btnSaveHistory">Save to History</button>
+          </div>
+        </div>
+
+        <div class="notice">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0; margin-top:2px;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span data-i18n="disclaimer">Screening tool only. Natural test strips check pH, dissolved iron, and free chlorine—not bacteria, lead, arsenic, nitrate, or fluoride. Confirm unsafe water with a certified lab.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- COLLAPSIBLE SYMBOL & VALUE EXPLAINER -->
+    <details class="glossary" id="glossaryBox" style="margin-top:16px;">
+      <summary>
+        <span data-i18n="glossTitle">What do the symbols and values mean? (Plain-language guide)</span>
+        <span id="glossHint" style="font-size:12px; color:var(--text-muted); font-weight:500;">Click to expand</span>
+      </summary>
+      <div class="glossary-grid">
+        <div class="gloss-item"><strong data-i18n="gloss1T">pH (6.5 – 8.5 safe)</strong><span data-i18n="gloss1B">Measures acidity vs. alkalinity (0–14). Low pH corrodes metal pipes; high pH tastes bitter and causes scale.</span></div>
+        <div class="gloss-item"><strong data-i18n="gloss2T">Fe — Dissolved Iron (mg/L)</strong><span data-i18n="gloss2B">Milligrams of iron per liter of water. Above 0.3 mg/L causes rust stains, metallic taste, and stomach upset at higher levels.</span></div>
+        <div class="gloss-item"><strong data-i18n="gloss3T">Cl₂ — Free Chlorine (mg/L)</strong><span data-i18n="gloss3B">Active disinfectant residual. 0.3–0.5 mg/L keeps piped water clean; above 0.5 mg/L smells like bleach and can irritate skin or stomach.</span></div>
+        <div class="gloss-item"><strong data-i18n="gloss4T">MNS 0900:2018</strong><span data-i18n="gloss4B">Mongolia’s national drinking water quality standard used for all safe/caution/unsafe limits here.</span></div>
+        <div class="gloss-item"><strong data-i18n="gloss5T">RGB &amp; W (White Card)</strong><span data-i18n="gloss5B">Red, Green, Blue brightness (0–255). Comparing against a dry white card (W) corrects for yellow or dim room light.</span></div>
+        <div class="gloss-item"><strong data-i18n="gloss6T">ΔE, OD, R², LOD (Lab Tabs)</strong><span data-i18n="gloss6B">ΔE = color distance from reference; OD = pad darkening; R² = straight-line fit score; LOD = lowest reliably detectable level.</span></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ==================== VIEW 2: DETAILED RESULTS ==================== -->
+  <section id="view-details" class="view">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+        <div>
+          <div class="label-xs" data-i18n="detKicker">Technical Measurement Report</div>
+          <h2 class="section-title" id="detSampleTitle">—</h2>
+          <p class="section-desc" id="detSampleNote">—</p>
+        </div>
+        <div class="btn-row no-print">
+          <select id="detMatchMode" class="btn btn-sm" aria-label="Calibration match scale">
+            <option value="ref" data-i18n="modeRef">Unclipped Reference Scale (Recommended)</option>
+            <option value="norm" data-i18n="modeNorm">Excel Clipped Norm RGB (Max 255)</option>
+          </select>
+          <button type="button" class="btn btn-sm" data-go="overview" data-i18n="btnBackOverview">Back to Quick Check</button>
+          <button type="button" class="btn btn-sm" onclick="window.print()" data-i18n="btnPrint">Print Report</button>
+        </div>
+      </div>
+
+      <!-- MNS 0900:2018 Visual Range Gauges -->
+      <div class="grid-3" id="rangeGauges" style="margin-top:14px;"></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="colPad">Indicator Pad</th>
+              <th data-i18n="colValue">Estimated Value</th>
+              <th><span data-i18n="colMns">MNS 0900:2018</span> <button type="button" class="tip" data-tip-i18n="tipMns" aria-label="Help">?</button></th>
+              <th><span data-i18n="colRawRgb">Raw RGB</span> <button type="button" class="tip" data-tip-i18n="tipRawRgb" aria-label="Help">?</button></th>
+              <th data-i18n="colMatch">Color Match</th>
+              <th><span data-i18n="colDeltaE">Fit ΔE</span> <button type="button" class="tip" data-tip-i18n="tipDeltaE" aria-label="Help">?</button></th>
+              <th><span data-i18n="colSigOd">Signal / OD</span> <button type="button" class="tip" data-tip-i18n="tipSigOd" aria-label="Help">?</button></th>
+              <th data-i18n="colStatus">Status</th>
+            </tr>
+          </thead>
+          <tbody id="detTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="section-title" style="font-size:16px;" data-i18n="detHealthTitle">Health Risks &amp; Chemistry Explanation</h3>
+      <div id="detHealthCards" class="grid-3" style="margin-top:10px;"></div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 3: HISTORY & FILTER COMPARE ==================== -->
+  <section id="view-history" class="view">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+        <div>
+          <div class="label-xs" data-i18n="histKicker">Saved Water Tests (Local Browser Storage)</div>
+          <h2 class="section-title" data-i18n="histTitle">Scan History &amp; Filter Effectiveness</h2>
+          <p class="section-desc" data-i18n="histDesc">Track your past water tests, filter by status, or compare Before vs. After filter scans.</p>
+        </div>
+        <div class="btn-row no-print">
+          <button type="button" class="btn btn-primary btn-sm" id="btnSaveCurrentHist" data-i18n="btnSaveCurrentHist">Save Current Scan</button>
+          <button type="button" class="btn btn-sm" id="btnExportCsv" data-i18n="btnExportCsv">Export CSV</button>
+          <button type="button" class="btn btn-sm" id="btnClearHist" data-i18n="btnClearHist">Clear History</button>
+        </div>
+      </div>
+
+      <!-- Filter Before/After Comparison -->
+      <div style="margin-top:14px; padding:14px; background:var(--surface-alt); border:1px solid var(--border); border-radius:10px;">
+        <div class="label-xs" style="margin-bottom:8px;" data-i18n="cmpTitle">Before vs. After Filter Comparison</div>
+        <div class="btn-row" style="margin-bottom:10px;">
+          <select id="cmpBefore" class="btn btn-sm" aria-label="Before filter test"></select>
+          <span style="font-size:12px; font-weight:600; color:var(--text-muted);" data-i18n="cmpVs">vs.</span>
+          <select id="cmpAfter" class="btn btn-sm" aria-label="After filter test"></select>
+        </div>
+        <div class="grid-3" id="cmpSummary"></div>
+      </div>
+
+      <div class="btn-row" style="margin-top:14px; justify-content:space-between;">
+        <input type="text" id="histSearch" placeholder="Search sample name..." style="padding:7px 10px; border:1px solid var(--border-strong); border-radius:8px; font-size:13px; min-width:210px;" />
+        <div class="btn-row" id="histFilterBtns">
+          <button type="button" class="pill active" data-f="all" data-i18n="filterAll">All</button>
+          <button type="button" class="pill" data-f="safe" data-i18n="filterSafe">Safe</button>
+          <button type="button" class="pill" data-f="caution" data-i18n="filterCaution">Caution</button>
+          <button type="button" class="pill" data-f="unsafe" data-i18n="filterUnsafe">Unsafe</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="histColDate">Date / Time</th>
+              <th data-i18n="histColSample">Sample Name</th>
+              <th>pH</th>
+              <th data-i18n="histColIron">Iron (mg/L)</th>
+              <th data-i18n="histColCl2">Chlorine (mg/L)</th>
+              <th data-i18n="histColVerdict">Verdict</th>
+              <th data-i18n="histColActions">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="histTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 4: CALIBRATION & LAB SAMPLES ==================== -->
+  <section id="view-calibration" class="view">
+    <div class="card">
+      <div class="label-xs" data-i18n="calPresetsKicker">Judge &amp; Lab Demo Presets (Kept Separate from Everyday Quick Check)</div>
+      <h2 class="section-title" data-i18n="calPresetsTitle">Workbook Samples (S1–S6) &amp; Controls (B1–B6)</h2>
+      <p class="section-desc" data-i18n="calPresetsDesc">Click any recorded workbook sample to load it into Quick Check and Detailed Results.</p>
+      <div style="margin-top:10px;">
+        <div class="label-xs" style="margin-bottom:6px;" data-i18n="calTable4B">Table 4B — Water &amp; Filter Samples</div>
+        <div class="btn-row" id="samplePills"></div>
+      </div>
+      <div style="margin-top:12px;">
+        <div class="label-xs" style="margin-bottom:6px;" data-i18n="calTable4A">Table 4A — Specificity &amp; Cross-Talk Controls</div>
+        <div class="btn-row" id="controlPills"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="label-xs" data-i18n="calMetricsKicker">Source: HydroStrip_Calibration_Data_Template.xlsx (Samsung S25, n=3)</div>
+      <h2 class="section-title" data-i18n="calMetricsTitle">Calibration Metrics Summary</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="calColPad">Indicator Pad</th>
+              <th data-i18n="calColRange">Range</th>
+              <th data-i18n="calColPts">Points</th>
+              <th><span data-i18n="calColR2">R² (Signal)</span> <button type="button" class="tip" data-tip-i18n="tipR2" aria-label="Help">?</button></th>
+              <th><span data-i18n="calColSlope">Slope (m)</span> <button type="button" class="tip" data-tip-i18n="tipSlope" aria-label="Help">?</button></th>
+              <th><span data-i18n="calColSd">Blank SD</span> <button type="button" class="tip" data-tip-i18n="tipSd" aria-label="Help">?</button></th>
+              <th><span data-i18n="calColLod">Est. LOD</span> <button type="button" class="tip" data-tip-i18n="tipLod" aria-label="Help">?</button></th>
+              <th data-i18n="calColStatus">Status</th>
+            </tr>
+          </thead>
+          <tbody id="calSummaryBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid-2-eq" style="margin-top:16px;" id="chartsGrid"></div>
+  </section>
+</main>
+
+<footer>
+  <span data-i18n="footerSource">Hydroscan — Built from HydroStrip_Calibration_Data_Template.xlsx (MNS 0900:2018 • Samsung S25)</span>
+  <span class="mono">MCYS II / ICYS 2027</span>
+</footer>
+
+<!-- Single viewport-aware floating tooltip (never clipped by table overflow) -->
+<div id="floatingTooltip" class="floating-tooltip" role="tooltip" aria-hidden="true"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const WHITE_DEFAULT = [225, 225, 225];
+  const STORAGE_KEY = 'hydroscan_history_v3';
+
+  const CAL_SUMMARY = [
+    { name: '1. Red Cabbage (pH)',         mnName: '1. Улаан байцаа (pH)',        range: 'pH 2–12',    mnRange: 'pH 2–12',     n: 13, r2: 0.7039, slope: -0.0764, sd: 1.8039, lod: '0.31 pH',   mnLod: '0.31 pH' },
+    { name: '2. Turmeric (pH > 8.5)',      mnName: '2. Куркума (pH > 8.5)',       range: 'pH 2–12',    mnRange: 'pH 2–12',     n: 13, r2: 0.7447, slope:  0.0485, sd: 1.1194, lod: '0.30 pH',   mnLod: '0.30 pH' },
+    { name: '3. Black Tea (Iron - Fe)',    mnName: '3. Хар цай (Төмөр - Fe)',     range: '0–50 mg/L',  mnRange: '0–50 мг/л',   n: 11, r2: 0.9022, slope:  0.0150, sd: 2.5896, lod: '2.23 mg/L', mnLod: '2.23 мг/л' },
+    { name: '4. Starch + NaI (Chlorine)',  mnName: '4. Цардуул + NaI (Хлор)',     range: '0–25 mg/L',  mnRange: '0–25 мг/л',   n: 11, r2: 0.8110, slope:  0.0324, sd: 0.6090, lod: '0.24 mg/L', mnLod: '0.24 мг/л' }
+  ];
+
+  const CAL = {
+    cabbage: [
+      { v: 2,   name: 'pH 2 Cherry Red',     mnName: 'pH 2 Тод улаан',        raw: [230.3, 63.0, 103.7], sig:  0.5625 },
+      { v: 3,   name: 'pH 3 Pink-Red',       mnName: 'pH 3 Ягаан-улаан',      raw: [221.0, 77.7, 118.3], sig:  0.4799 },
+      { v: 4,   name: 'pH 4 Magenta',        mnName: 'pH 4 Хүрэн ягаан',      raw: [203.7, 92.7, 160.0], sig:  0.3746 },
+      { v: 5,   name: 'pH 5 Violet-Pink',    mnName: 'pH 5 Ягаан-нил',        raw: [175.0, 111.7, 176.3], sig: 0.2209 },
+      { v: 6,   name: 'pH 6 Purple-Violet',  mnName: 'pH 6 Нил ягаан',        raw: [153.0, 115.3, 181.7], sig: 0.1404 },
+      { v: 7,   name: 'pH 7 Deep Purple',    mnName: 'pH 7 Гүн нил ягаан',    raw: [137.0, 116.3, 180.0], sig: 0.0816 },
+      { v: 8,   name: 'pH 8 Blue-Purple',    mnName: 'pH 8 Хөх-нил',          raw: [110.7, 133.7, 179.7], sig: -0.0941 },
+      { v: 8.5, name: 'pH 8.5 Steel-Blue',   mnName: 'pH 8.5 Хөх',            raw: [97.0, 146.7, 178.0],  sig: -0.2038 },
+      { v: 9,   name: 'pH 9 Teal',           mnName: 'pH 9 Хөх-ногоон',       raw: [88.3, 167.3, 152.0],  sig: -0.3090 },
+      { v: 9.5, name: 'pH 9.5 Med Green',    mnName: 'pH 9.5 Ногоон',         raw: [104.3, 175.3, 135.3], sig: -0.2539 },
+      { v: 10,  name: 'pH 10 Bright Green',  mnName: 'pH 10 Тод ногоон',      raw: [117.0, 181.3, 116.7], sig: -0.2156 },
+      { v: 11,  name: 'pH 11 Yellow-Green',  mnName: 'pH 11 Шар-ногоон',      raw: [204.0, 207.3, 88.3],  sig: -0.0081 },
+      { v: 12,  name: 'pH 12 Bright Yellow', mnName: 'pH 12 Тод шар',         raw: [230.3, 220.0, 73.3],  sig:  0.0112 }
+    ],
+    turmeric: [
+      { v: 2,   name: 'pH 2 Yellow',          mnName: 'pH 2 Шар',             raw: [239.0, 215.0, 64.7], sig: 0.0227 },
+      { v: 3,   name: 'pH 3 Yellow',          mnName: 'pH 3 Шар',             raw: [238.7, 214.7, 65.7], sig: 0.0235 },
+      { v: 4,   name: 'pH 4 Yellow',          mnName: 'pH 4 Шар',             raw: [240.0, 215.0, 65.3], sig: 0.0227 },
+      { v: 5,   name: 'pH 5 Yellow',          mnName: 'pH 5 Шар',             raw: [240.7, 215.7, 65.0], sig: 0.0212 },
+      { v: 6,   name: 'pH 6 Yellow',          mnName: 'pH 6 Шар',             raw: [239.7, 214.7, 64.3], sig: 0.0235 },
+      { v: 7,   name: 'pH 7 Blank Yellow',    mnName: 'pH 7 Цагаан шар',      raw: [236.3, 210.7, 65.0], sig: 0.0329 },
+      { v: 8,   name: 'pH 8 Warm Yellow',     mnName: 'pH 8 Дулаан шар',      raw: [234.7, 201.0, 61.7], sig: 0.0563 },
+      { v: 8.5, name: 'pH 8.5 Golden-Orange', mnName: 'pH 8.5 Алтлаг улбар',  raw: [229.7, 178.7, 57.3], sig: 0.1148 },
+      { v: 9,   name: 'pH 9 Orange-Red',      mnName: 'pH 9 Улбар-улаан',     raw: [208.0, 120.7, 54.3], sig: 0.2657 },
+      { v: 9.5, name: 'pH 9.5 Brick-Red',     mnName: 'pH 9.5 Тоосгон улаан', raw: [190.7, 96.7, 51.0],  sig: 0.3271 },
+      { v: 10,  name: 'pH 10 Deep Brick',     mnName: 'pH 10 Гүн тоосгон',    raw: [177.7, 75.7, 49.0],  sig: 0.4026 },
+      { v: 11,  name: 'pH 11 Red-Brown',      mnName: 'pH 11 Улаан-хүрэн',    raw: [142.3, 58.0, 44.3],  sig: 0.4210 },
+      { v: 12,  name: 'pH 12 Dark Brown',     mnName: 'pH 12 Хар хүрэн',      raw: [129.3, 49.7, 44.0],  sig: 0.4451 }
+    ],
+    iron: [
+      { v: 0,   name: '0 mg/L Pale Tan',      mnName: '0 мг/л Цайвар шаргал', raw: [219.3, 200.7, 173.7], sig: 0.0000 },
+      { v: 0.3, name: '0.3 mg/L Tan-Grey',    mnName: '0.3 мг/л Шаргал саарал', raw: [211.7, 194.0, 169.0], sig: 0.0146 },
+      { v: 1,   name: '1 mg/L Light Grey',    mnName: '1 мг/л Цайвар саарал', raw: [196.7, 185.0, 172.3], sig: 0.0359 },
+      { v: 2,   name: '2 mg/L Slate Grey',    mnName: '2 мг/л Саарал',        raw: [179.7, 172.7, 167.7], sig: 0.0668 },
+      { v: 3,   name: '3 mg/L Grey-Purple',   mnName: '3 мг/л Саарал нил',    raw: [161.3, 157.3, 154.0], sig: 0.1088 },
+      { v: 5,   name: '5 mg/L Dusty Violet',  mnName: '5 мг/л Бүдэг нил',     raw: [143.3, 134.7, 142.3], sig: 0.1676 },
+      { v: 7.5, name: '7.5 mg/L Dark Violet', mnName: '7.5 мг/л Гүн нил',     raw: [123.3, 110.3, 124.0], sig: 0.2442 },
+      { v: 10,  name: '10 mg/L Purple-Grey',  mnName: '10 мг/л Нил саарал',   raw: [105.0, 91.7, 106.0],  sig: 0.3198 },
+      { v: 15,  name: '15 mg/L Eggplant',     mnName: '15 мг/л Бараан нил',   raw: [83.7, 76.0, 84.3],    sig: 0.4089 },
+      { v: 25,  name: '25 mg/L Violet-Black', mnName: '25 мг/л Нил хар',      raw: [58.3, 58.3, 64.0],    sig: 0.5372 },
+      { v: 50,  name: '50 mg/L Ink-Black',    mnName: '50 мг/л Бэхэн хар',    raw: [37.3, 36.7, 45.3],    sig: 0.7297 }
+    ],
+    chlorine: [
+      { v: 0,   name: '0 mg/L White',         mnName: '0 мг/л Цагаан',        raw: [241.0, 242.0, 241.3], sig: 0.0000 },
+      { v: 0.5, name: '0.5 mg/L Ice-Blue',    mnName: '0.5 мг/л Мөсөн цэнхэр',raw: [212.3, 223.0, 235.3], sig: 0.0252 },
+      { v: 1,   name: '1 mg/L Sky-Blue',      mnName: '1 мг/л Тэнгэрийн цэнхэр', raw: [184.3, 201.0, 223.0], sig: 0.0866 },
+      { v: 1.5, name: '1.5 mg/L Powder-Blue', mnName: '1.5 мг/л Цайвар цэнхэр', raw: [164.7, 185.0, 208.7], sig: 0.1356 },
+      { v: 2,   name: '2 mg/L Medium Blue',   mnName: '2 мг/л Дунд цэнхэр',   raw: [142.0, 163.7, 194.7], sig: 0.1999 },
+      { v: 3,   name: '3 mg/L Cobalt Blue',   mnName: '3 мг/л Кобальт цэнхэр',raw: [113.3, 133.0, 173.7], sig: 0.2978 },
+      { v: 5,   name: '5 mg/L Indigo',        mnName: '5 мг/л Индиго',        raw: [85.0, 105.7, 153.0],  sig: 0.4228 },
+      { v: 7.5, name: '7.5 mg/L Navy',        mnName: '7.5 мг/л Гүн цэнхэр',  raw: [65.7, 83.7, 120.0],   sig: 0.5348 },
+      { v: 10,  name: '10 mg/L Midnight',     mnName: '10 мг/л Бараан цэнхэр',raw: [55.0, 65.0, 95.3],    sig: 0.6118 },
+      { v: 15,  name: '15 mg/L Charcoal',     mnName: '15 мг/л Нүүрсэн саарал', raw: [46.0, 50.0, 71.0],  sig: 0.6894 },
+      { v: 25,  name: '25 mg/L Blue-Black',   mnName: '25 мг/л Хөх-хар',      raw: [38.0, 39.0, 49.7],    sig: 0.7724 }
+    ]
+  };
+  Object.keys(CAL).forEach(k => CAL[k].forEach(r => {
+    r.norm = r.raw.map((c, i) => Math.min(255, c * (255 / WHITE_DEFAULT[i])));
+  }));
+
+  const SAMPLES = [
+    {
+      id: 'S1', name: 'Ulaanbaatar Tap Water (Raw)', mnName: 'Улаанбаатарын крантны ус (Шүүгээгүй)',
+      note: 'Expected: pH ~7.2–8.0, low Fe, trace Cl2', mnNote: 'Хүлээгдэх утга: pH ~7.2–8.0, төмөр бага, бага зэрэг Cl₂',
+      white: [225,225,225], cab: [109,112,158], turm: [208,184,56], iron: [190,173,150], cl2: [200,206,211]
+    },
+    {
+      id: 'S2', name: 'Melted Outdoor Snow (Room Temp)', mnName: 'Хайлсан гадна цас (Өрөөний темп.)',
+      note: 'Expected: slightly acidic pH ~5.5–6.8', mnNote: 'Хүлээгдэх утга: бага зэрэг хүчиллэг pH ~5.5–6.8',
+      white: [225,225,225], cab: [134,104,158], turm: [211,188,57], iron: [193,175,151], cl2: [213,212,212]
+    },
+    {
+      id: 'S3', name: 'Challenge Water A — BEFORE Filter', mnName: 'Сорилтын ус A — Шүүхээс өмнө',
+      note: 'Acid (~pH 4.0–4.5) + Iron (~15 mg/L)', mnNote: 'Хүчиллэг (~pH 4.0–4.5) + Төмөр (~15 мг/л)',
+      white: [225,225,225], cab: [174,87,143], turm: [210,188,57], iron: [72,65,77], cl2: [206,208,209]
+    },
+    {
+      id: 'S4', name: 'Challenge Water A — AFTER Filter', mnName: 'Сорилтын ус A — Шүүсний дараа',
+      note: 'pH neutralized; iron reduced to ~1.45 mg/L', mnNote: 'pH саармагжсан; төмөр ~1.45 мг/л болтол буурсан',
+      white: [225,225,225], cab: [107,114,158], turm: [208,184,56], iron: [167,158,150], cl2: [211,212,213]
+    },
+    {
+      id: 'S5', name: 'Challenge Water B — BEFORE Filter', mnName: 'Сорилтын ус B — Шүүхээс өмнө',
+      note: 'High Chlorine (~10 mg/L Javelion)', mnNote: 'Өндөр хлортой (~10 мг/л Жавелион)',
+      white: [225,225,225], cab: [116,109,157], turm: [209,186,57], iron: [191,176,151], cl2: [49,58,86]
+    },
+    {
+      id: 'S6', name: 'Challenge Water B — AFTER Filter', mnName: 'Сорилтын ус B — Шүүсний дараа',
+      note: 'Chlorine removed (~0 mg/L)', mnNote: 'Хлор бүрэн арилсан (~0 мг/л)',
+      white: [225,225,225], cab: [119,107,158], turm: [210,187,57], iron: [193,176,151], cl2: [209,211,213]
+    }
+  ];
+
+  const CONTROLS = [
+    {
+      id: 'B1', name: 'High Salt (1,000 mg/L NaCl)', mnName: 'Өндөр давс (1,000 мг/л NaCl)',
+      note: 'No shift; Cl2 stays White', mnNote: 'Өнгө өөрчлөгдөхгүй; Cl₂ цагаан хэвээр',
+      white: [225,225,225], cab: [122,105,157], turm: [209,186,57], iron: [192,175,150], cl2: [211,212,212]
+    },
+    {
+      id: 'B2', name: 'Organic / Sugar (1,000 mg/L)', mnName: 'Органик / Сахар (1,000 мг/л)',
+      note: 'No shift across pads', mnNote: 'Бүх дэвсгэрт өөрчлөлтгүй',
+      white: [225,225,225], cab: [122,104,158], turm: [211,187,58], iron: [194,176,152], cl2: [213,212,211]
+    },
+    {
+      id: 'B3', name: 'Hard Water (300 mg/L CaCO3)', mnName: 'Хатуу ус (300 мг/л CaCO₃)',
+      note: 'No shift on Iron/Cl2', mnNote: 'Төмөр/Cl₂ дээр нөлөөгүй',
+      white: [225,225,225], cab: [115,108,157], turm: [208,185,57], iron: [191,174,150], cl2: [209,211,211]
+    },
+    {
+      id: 'B4', name: 'Acid Cross-Talk (pH 4.0 only)', mnName: 'Хүчлийн харилцан нөлөө (зөвхөн pH 4.0)',
+      note: 'Cabbage Pink; Iron & Cl2 Blank', mnNote: 'Байцаа ягаан; Төмөр ба Cl₂ хоосон хэвээр',
+      white: [225,225,225], cab: [180,83,141], turm: [211,188,57], iron: [196,178,155], cl2: [209,209,211]
+    },
+    {
+      id: 'B5', name: 'Alkaline Cross-Talk (pH 9.0 only)', mnName: 'Шүлтийн харилцан нөлөө (зөвхөн pH 9.0)',
+      note: 'Cabbage Teal, Turmeric Orange-Red', mnNote: 'Байцаа хөх-ногоон, Куркума улбар-улаан',
+      white: [225,225,225], cab: [79,148,136], turm: [184,106,48], iron: [178,155,123], cl2: [213,213,212]
+    },
+    {
+      id: 'B6', name: 'Acid + Iron Matrix (pH 4 + 10 Fe)', mnName: 'Хүчил + Төмөр хольц (pH 4 + 10 Fe)',
+      note: 'Cabbage Pink, Iron Dark', mnNote: 'Байцаа ягаан, Төмөр бараан өнгөтэй',
+      white: [225,225,225], cab: [177,85,142], turm: [211,189,57], iron: [97,88,100], cl2: [207,209,210]
+    }
+  ];
+
+  const I18N = {
+    en: {
+      docTitle: 'Hydroscan — Water Safety Screening',
+      brandSub: 'HydroStrip 4-Pad Water Screening',
+      navOverview: 'Quick Check',
+      navDetails: 'Detailed Results',
+      navHistory: 'History',
+      navCalibration: 'Calibration & Lab',
+      introKicker: 'Household & Field Water Screening',
+      introTitle: 'Check if your water is safe to use',
+      introBody: 'Hydroscan reads 4-pad natural water test strips (Red Cabbage, Turmeric, Black Tea, and Starch + NaI) calibrated to MNS 0900:2018 drinking water limits. Scan your strip with a camera/photo or match its colors with the visual strip sliders to get a clear safety verdict. Full technical measurements live on separate tabs.',
+      step1Num: 'Step 1', step1: 'Dip strip for 5 seconds, then wait 60 seconds.',
+      step2Num: 'Step 2', step2: 'Scan with camera/photo or match pad colors visually.',
+      step3Num: 'Step 3', step3: 'See your safety verdict and health guidance instantly.',
+      modeVisual: 'Match Strip Colors (Sliders)',
+      modeCamera: 'Camera & Photo Scan',
+      visualDesc: 'Tap a quick color swatch or move the R, G, B sliders until the strip on the left matches your physical test strip.',
+      stripAria: 'Live 4-pad test strip preview',
+      camDesc: 'Align W (White Card) and pads 1–4 over your strip in diffuse light (no flash).',
+      orientVertical: 'Vertical', orientHorizontal: 'Horizontal',
+      btnReset: 'Reset',
+      stagePhTitle: 'Live Camera or Strip Photo Preview',
+      stagePhSub: 'Start camera (requires HTTPS or localhost) or tap "Take / Upload Photo" to use your device camera directly.',
+      btnStartCam: 'Start Live Camera',
+      btnFlipCam: 'Switch Lens',
+      btnCapture: 'Capture & Read',
+      btnStopCam: 'Stop',
+      btnUploadPhoto: 'Take / Upload Photo',
+      btnResample: 'Re-Read Photo',
+      camDragHint: 'Drag W and 1–4 boxes directly on the image.',
+      whiteCardLbl: 'White Card',
+      lightGood: 'Good lighting',
+      lightDim: 'Too dim',
+      lightGlare: 'Too bright / glare',
+      diagFile: '<strong>Why Live Camera is blocked here:</strong> You opened this file via <code>file://</code>. Browsers disable live camera on local files. Run <code>python3 -m http.server 8000</code> and open <code>http://localhost:8000/hydroscan.html</code>, OR use <strong>Take / Upload Photo</strong> or <strong>Match Strip Colors</strong> right now.',
+      diagIframe: '<strong>Preview Frame Notice:</strong> This page is running inside an embedded preview iframe, which often blocks live webcam permissions. If "Start Live Camera" fails, download/host the HTML on <code>localhost</code> or <code>HTTPS</code>, or use <strong>Take / Upload Photo</strong> / <strong>Match Strip Colors</strong>.',
+      diagNoApi: '<strong>Camera API Unavailable:</strong> Live camera requires <code>https://</code> or <code>localhost</code>. Use <strong>Take / Upload Photo</strong> or <strong>Match Strip Colors</strong> instead.',
+      diagNeedSrc: 'Start the camera or upload a photo first.',
+      diagBlockedIframe: 'This preview iframe is blocking camera permission. Save this file as <code>index.html</code> and open it via <code>http://localhost:8000</code> or HTTPS.',
+      diagBlockedPerm: 'Check browser camera permissions, or use <strong>Take / Upload Photo</strong> / <strong>Match Strip Colors</strong>.',
+      diagBlockedPrefix: 'Camera blocked',
+      dipTimerLbl: '1. Dip Strip (5 s)',
+      waitTimerLbl: '2. Reaction Wait (60 s)',
+      timerStart: 'Start', timerReset: 'Reset', timerDone: 'Done', secSuffix: 's',
+      verdictKicker: 'Screening Verdict',
+      verdictSafe: 'Acceptable for Use',
+      verdictCaution: 'Use with Caution',
+      verdictUnsafe: 'Not Safe to Drink',
+      demoBadge: 'Demo',
+      customBadge: 'Live / Custom',
+      riskHeading: 'What this means & potential health risks',
+      ctaDetails: 'Explore Detailed Measurements',
+      btnSaveHistory: 'Save to History',
+      disclaimer: 'Screening tool only. Natural test strips check pH, dissolved iron, and free chlorine—not bacteria, lead, arsenic, nitrate, or fluoride. Confirm unsafe water with a certified lab.',
+      glossTitle: 'What do the symbols and values mean? (Plain-language guide)',
+      glossExpand: 'Click to expand',
+      glossCollapse: 'Click to collapse',
+      gloss1T: 'pH (6.5 – 8.5 safe)',
+      gloss1B: 'Measures acidity vs. alkalinity (0–14). Low pH corrodes metal pipes; high pH tastes bitter and causes scale.',
+      gloss2T: 'Fe — Dissolved Iron (mg/L)',
+      gloss2B: 'Milligrams of iron per liter of water. Above 0.3 mg/L causes rust stains, metallic taste, and stomach upset at higher levels.',
+      gloss3T: 'Cl₂ — Free Chlorine (mg/L)',
+      gloss3B: 'Active disinfectant residual. 0.3–0.5 mg/L keeps piped water clean; above 0.5 mg/L smells like bleach and can irritate skin or stomach.',
+      gloss4T: 'MNS 0900:2018',
+      gloss4B: 'Mongolia’s national drinking water quality standard used for all safe/caution/unsafe limits here.',
+      gloss5T: 'RGB & W (White Card)',
+      gloss5B: 'Red, Green, Blue brightness (0–255). Comparing against a dry white card (W) corrects for yellow or dim room light.',
+      gloss6T: 'ΔE, OD, R², LOD (Lab Tabs)',
+      gloss6B: 'ΔE = color distance from reference; OD = pad darkening; R² = straight-line fit score; LOD = lowest reliably detectable level.',
+      detKicker: 'Technical Measurement Report',
+      modeRef: 'Unclipped Reference Scale (Recommended)',
+      modeNorm: 'Excel Clipped Norm RGB (Max 255)',
+      btnBackOverview: 'Back to Quick Check',
+      btnPrint: 'Print Report',
+      colPad: 'Indicator Pad',
+      colValue: 'Estimated Value',
+      colMns: 'MNS 0900:2018',
+      colRawRgb: 'Raw RGB',
+      colMatch: 'Color Match',
+      colDeltaE: 'Fit ΔE',
+      colSigOd: 'Signal / OD',
+      colStatus: 'Status',
+      tipMns: 'Mongolian National Standard for Drinking Water Quality (safe limits: pH 6.5–8.5, Fe ≤ 0.3 mg/L, Cl₂ 0.3–0.5 mg/L).',
+      tipRawRgb: 'Unadjusted Red, Green, and Blue pixel values (0–255) sampled from each pad.',
+      tipDeltaE: 'Euclidean color distance to the closest calibration curve point. Smaller values indicate a closer color match.',
+      tipSigOd: 'Optical signal: (R−G)/(R+G) for pH pads, or Optical Density −log₁₀(I/I₀) for Iron & Chlorine.',
+      tipR2: 'Coefficient of determination (0 to 1) showing how closely calibration points follow a straight line. Nonlinear natural dyes use piecewise RGB curve matching for accuracy.',
+      tipSlope: 'Sensitivity slope (m) of the linear calibration trend line (signal change per 1 unit of pH or mg/L).',
+      tipSd: 'Standard deviation of luminance across n = 3 repeated blank strips. Lower SD means more consistent strip manufacturing.',
+      tipLod: 'Limit of Detection (3.3 × SD / m): the lowest concentration the test strip can reliably distinguish from zero.',
+      detHealthTitle: 'Health Risks & Chemistry Explanation',
+      histKicker: 'Saved Water Tests (Local Browser Storage)',
+      histTitle: 'Scan History & Filter Effectiveness',
+      histDesc: 'Track your past water tests, filter by status, or compare Before vs. After filter scans.',
+      btnSaveCurrentHist: 'Save Current Scan',
+      btnExportCsv: 'Export CSV',
+      btnClearHist: 'Clear History',
+      cmpTitle: 'Before vs. After Filter Comparison',
+      cmpVs: 'vs.',
+      cmpPhShift: 'pH Shift (ΔpH)',
+      cmpFeRem: 'Iron Removal',
+      cmpClRem: 'Chlorine Removal',
+      cmpNA: 'N/A',
+      histSearchPh: 'Search sample name...',
+      filterAll: 'All', filterSafe: 'Safe', filterCaution: 'Caution', filterUnsafe: 'Unsafe',
+      histColDate: 'Date / Time',
+      histColSample: 'Sample Name',
+      histColIron: 'Iron (mg/L)',
+      histColCl2: 'Chlorine (mg/L)',
+      histColVerdict: 'Verdict',
+      histColActions: 'Actions',
+      btnLoad: 'Load',
+      btnDelete: 'Delete',
+      histEmpty: 'No saved scans match this filter.',
+      confirmClear: 'Clear all saved scan history?',
+      savedAlert: 'Saved "{name}" to History.',
+      calPresetsKicker: 'Judge & Lab Demo Presets (Kept Separate from Everyday Quick Check)',
+      calPresetsTitle: 'Workbook Samples (S1–S6) & Controls (B1–B6)',
+      calPresetsDesc: 'Click any recorded workbook sample to load it into Quick Check and Detailed Results.',
+      calTable4B: 'Table 4B — Water & Filter Samples',
+      calTable4A: 'Table 4A — Specificity & Cross-Talk Controls',
+      calMetricsKicker: 'Source: HydroStrip_Calibration_Data_Template.xlsx (Samsung S25, n=3)',
+      calMetricsTitle: 'Calibration Metrics Summary',
+      calColPad: 'Indicator Pad',
+      calColRange: 'Range',
+      calColPts: 'Points',
+      calColR2: 'R² (Signal)',
+      calColSlope: 'Slope (m)',
+      calColSd: 'Blank SD',
+      calColLod: 'Est. LOD',
+      calColStatus: 'Status',
+      badgeSafe: 'Within Limit',
+      badgeLow: 'Low / Trace',
+      badgeCaution: 'Caution',
+      badgeUnsafe: 'Unsafe / High',
+      badgeReady: 'READY',
+      unitMgL: 'mg/L',
+      inputSwatch: 'Input Color',
+      matchedSwatch: 'Matched Reference',
+      alarmHighPh: 'Alarm > 8.5',
+      limitFe: '≤ 0.3 mg/L',
+      limitCl2: '0.3 – 0.5 mg/L',
+      mLblPh: 'pH Level', mTipPh: 'Acidity / alkalinity (6.5–8.5 safe).',
+      mSubPhOk: 'Normal (6.5–8.5)', mSubPhBad: 'Outside 6.5–8.5',
+      mLblFe: 'Iron (Fe)', mTipFe: 'Dissolved iron in mg/L (limit 0.3 mg/L).',
+      mSubFeOk: 'Within 0.3 mg/L', mSubFeBad: '{x}× above 0.3',
+      mLblCl: 'Chlorine', mTipCl: 'Free chlorine residual in mg/L (0.3–0.5 ideal).',
+      mSubClLow: 'Low / no residual', mSubClOk: '0.3–0.5 mg/L', mSubClBad: 'Above 0.5 mg/L',
+      gTitlePh: 'pH Scale (0 – 14)', gLimPh: 'Safe zone: 6.5 – 8.5',
+      gTitleFe: 'Dissolved Iron (0 – 20 mg/L)', gLimFe: 'Safe zone: ≤ 0.3 mg/L',
+      gTitleCl: 'Free Chlorine (0 – 12 mg/L)', gLimCl: 'Target residual: 0.3 – 0.5 mg/L',
+      hc1T: 'pH & Pipe Corrosion',
+      hc1B: 'Below pH 6.5, acidic water dissolves plumbing metals (copper, iron, lead). Above pH 8.5, alkaline water tastes bitter, leaves scale deposits, and weakens chlorine disinfection.',
+      hc2T: 'Dissolved Iron (Fe)',
+      hc2B: 'Above 0.3 mg/L produces metallic taste and rust staining. High levels (e.g., > 2 mg/L) can cause GI upset and overload people with hemochromatosis. Note: Black Tea linear LOD is 2.23 mg/L.',
+      hc3T: 'Free Chlorine (Cl₂)',
+      hc3B: '0.3–0.5 mg/L protects tap lines from microbes. Levels > 0.5 mg/L cause bleach odor, eye/skin irritation, and can generate disinfection byproducts (DBPs) with organic matter.',
+      footerSource: 'Hydroscan — Built from HydroStrip_Calibration_Data_Template.xlsx (MNS 0900:2018 • Samsung S25)',
+      seedTsPrefix: 'Workbook'
+    },
+    mn: {
+      docTitle: 'Hydroscan — Усны аюулгүй байдлын шинжилгээ',
+      brandSub: 'HydroStrip 4-дэвсгэрт усны тест',
+      navOverview: 'Шуурхай шалгах',
+      navDetails: 'Дэлгэрэнгүй',
+      navHistory: 'Түүх',
+      navCalibration: 'Калибровк ба Лаб',
+      introKicker: 'Ахуйн ба хээрийн усны шинжилгээ',
+      introTitle: 'Энэ ус хэрэглэхэд аюулгүй юу?',
+      introBody: 'Hydroscan нь MNS 0900:2018 стандартад тулгуурлан калибровк хийсэн 4 дэвсгэр бүхий байгалийн тестийг (Улаан байцаа, Куркума, Хар цай, Цардуул + NaI) уншина. Камер/зураг эсвэл өнгө тохируулагчаар аюулгүй эсэхийг шуурхай шалгаад, нарийвчилсан утгыг тусдаа цэсээс харна уу.',
+      step1Num: 'Алхам 1', step1: 'Туузыг 5 сек дүрээд 60 сек хүлээнэ.',
+      step2Num: 'Алхам 2', step2: 'Камер/зураг эсвэл өнгө тохируулагчаар тааруулна.',
+      step3Num: 'Алхам 3', step3: 'Аюулгүй байдлын дүгнэлт, эрсдэлийг шууд харна.',
+      modeVisual: 'Өнгөөр тааруулах (Слайдер)',
+      modeCamera: 'Камер ба Зураг',
+      visualDesc: 'Бодит тестийн өнгөтэй ижил болтол бэлэн өнгөнөөс сонгох эсвэл R, G, B слайдерийг хөдөлгөнө үү.',
+      stripAria: '4 дэвсгэрт тестийн шууд загвар',
+      camDesc: 'W (Цагаан карт) болон 1–4 дэвсгэрийг тест дээрээ яг тааруулна уу (флашгүй, жигд гэрэлд).',
+      orientVertical: 'Босоо', orientHorizontal: 'Хэвтээ',
+      btnReset: 'Шинэчлэх',
+      stagePhTitle: 'Шууд камер эсвэл тестийн зураг',
+      stagePhSub: 'Камер асаах (HTTPS эсвэл localhost шаардлагатай) эсвэл "Зураг авах / Оруулах" товчоор утасны камераа шууд ашиглана уу.',
+      btnStartCam: 'Шууд камер асаах',
+      btnFlipCam: 'Камер солих',
+      btnCapture: 'Зураг дарж унших',
+      btnStopCam: 'Зогсоох',
+      btnUploadPhoto: 'Зураг авах / Оруулах',
+      btnResample: 'Зургийг дахин унших',
+      camDragHint: 'W болон 1–4 хүрээг зураг дээр чирж тааруулна уу.',
+      whiteCardLbl: 'Цагаан карт',
+      lightGood: 'Гэрэлтүүлэг сайн',
+      lightDim: 'Хэт бүдэг',
+      lightGlare: 'Хэт хурц / гялбаатай',
+      diagFile: '<strong>Яагаад шууд камер ажиллахгүй байна вэ:</strong> Та энэ файлыг <code>file://</code> хаягаар нээсэн байна. Хөтөч дотоод файл дээр камерыг хаадаг тул <code>python3 -m http.server 8000</code> ажиллуулж <code>http://localhost:8000/hydroscan.html</code> хаягаар нээх, эсвэл <strong>Зураг авах / Оруулах</strong>, <strong>Өнгөөр тааруулах</strong> горимыг ашиглана уу.',
+      diagIframe: '<strong>Урьдчилан харах цонхны сануулга:</strong> Энэ хуудас iframe дотор ажиллаж байгаа тул камерын зөвшөөрөл хаагдаж болзошгүй. Хэрэв ажиллахгүй бол HTML файлаа <code>localhost</code> эсвэл <code>HTTPS</code> дээр байршуулах, эсвэл <strong>Зураг авах / Оруулах</strong> горимыг ашиглана уу.',
+      diagNoApi: '<strong>Камерын API боломжгүй:</strong> Шууд камер ашиглахын тулд <code>https://</code> эсвэл <code>localhost</code> шаардлагатай. Оронд нь <strong>Зураг авах / Оруулах</strong> эсвэл <strong>Өнгөөр тааруулах</strong> горимыг ашиглана уу.',
+      diagNeedSrc: 'Эхлээд камераа асаах эсвэл зураг оруулна уу.',
+      diagBlockedIframe: 'Энэ цонх камерын зөвшөөрлийг хааж байна. Файлаа <code>index.html</code> болгон хадгалаад <code>http://localhost:8000</code> эсвэл HTTPS дээр нээнэ үү.',
+      diagBlockedPerm: 'Хөтчийн камерын зөвшөөрлөө шалгана уу, эсвэл <strong>Зураг авах / Оруулах</strong>, <strong>Өнгөөр тааруулах</strong> горимыг ашиглана уу.',
+      diagBlockedPrefix: 'Камер хаагдлаа',
+      dipTimerLbl: '1. Тууз дүрэх (5 с)',
+      waitTimerLbl: '2. Урвал хүлээх (60 с)',
+      timerStart: 'Эхлэх', timerReset: 'Дахин', timerDone: 'Дууслаа', secSuffix: 'с',
+      verdictKicker: 'Шалгалтын дүгнэлт',
+      verdictSafe: 'Хэрэглэхэд хэвийн',
+      verdictCaution: 'Болгоомжтой хэрэглэх',
+      verdictUnsafe: 'Уухад аюултай',
+      demoBadge: 'Жишээ',
+      customBadge: 'Шууд / Өөрчилсөн',
+      riskHeading: 'Үр дүнгийн тайлбар ба эрүүл мэндийн эрсдэл',
+      ctaDetails: 'Дэлгэрэнгүй хэмжилт харах',
+      btnSaveHistory: 'Түүхэнд хадгалах',
+      disclaimer: 'Зөвхөн анхан шатны шалгалт. Нян, хар тугалга, хүнцэл, нитрат, фторыг хэмжихгүй тул аюултай үр дүнг итгэмжлэгдсэн лабораториор баталгаажуулна уу.',
+      glossTitle: 'Тэмдэглэгээ ба утгуудын тайлбар (Энгийн гарын авлага)',
+      glossExpand: 'Дэлгэрүүлж харах',
+      glossCollapse: 'Хураах',
+      gloss1T: 'pH (6.5 – 8.5 хэвийн)',
+      gloss1B: 'Хүчиллэг эсвэл шүлтлэг байдлыг (0–14) хэмжинэ. Бага pH металл хоолойг зэврүүлдэг; өндөр pH гашуун амттай, тунадас үүсгэдэг.',
+      gloss2T: 'Fe — Ууссан төмөр (мг/л)',
+      gloss2B: 'Нэг литр ус дахь төмрийн хэмжээ. 0.3 мг/л-ээс дээш бол зэвэн толбо, металл амт үүсгэж, өндөр үед ходоод хямраадаг.',
+      gloss3T: 'Cl₂ — Чөлөөт хлор (мг/л)',
+      gloss3B: 'Ариутгагч хлорын үлдэгдэл. 0.3–0.5 мг/л нь усыг цэвэр байлгадаг; 0.5 мг/л-ээс их бол хлорын үнэр гарч арьс, ходоод цочрооно.',
+      gloss4T: 'MNS 0900:2018',
+      gloss4B: 'Бүх хэвийн/анхааруулга/аюултай хязгаарт ашиглаж буй Монгол Улсын ундны усны чанарын үндэсний стандарт.',
+      gloss5T: 'RGB ба W (Цагаан карт)',
+      gloss5B: 'Улаан, Ногоон, Цэнхэр өнгөний эрчим (0–255). Хуурай цагаан карттай (W) харьцуулж өрөөний бүдэг/шар гэрлийн алдааг засдаг.',
+      gloss6T: 'ΔE, OD, R², LOD (Лаб хэсэг)',
+      gloss6B: 'ΔE = эталон өнгөнөөс зөрөх зай; OD = дэвсгэр бараантах хэмжээ; R² = шугаман нийцэл; LOD = илрүүлэх хамгийн бага хязгаар.',
+      detKicker: 'Нарийвчилсан хэмжилтийн тайлан',
+      modeRef: 'Тайраагүй эталон хэмжүүр (Зөвлөмж)',
+      modeNorm: 'Excel хязгаарласан RGB (Max 255)',
+      btnBackOverview: 'Шуурхай шалгах руу буцах',
+      btnPrint: 'Тайлан хэвлэх',
+      colPad: 'Илрүүлэгч дэвсгэр',
+      colValue: 'Тооцоолсон утга',
+      colMns: 'MNS 0900:2018',
+      colRawRgb: 'Анхны RGB',
+      colMatch: 'Өнгөний тулгалт',
+      colDeltaE: 'Зөрүү ΔE',
+      colSigOd: 'Дохио / OD',
+      colStatus: 'Төлөв',
+      tipMns: 'Монгол Улсын ундны усны чанарын стандарт (хэвийн хязгаар: pH 6.5–8.5, Fe ≤ 0.3 мг/л, Cl₂ 0.3–0.5 мг/л).',
+      tipRawRgb: 'Дэвсгэр бүрийн уншсан Улаан, Ногоон, Цэнхэр (0–255) анхны пикселийн утга.',
+      tipDeltaE: 'Хамгийн ойр калибровкийн цэг хүртэлх өнгөний зай (Euclidean). Бага утга = өнгө маш сайн таарсан.',
+      tipSigOd: 'Оптик дохио: pH дэвсгэрт (R−G)/(R+G), Төмөр ба Хлорт Оптик нягт −log₁₀(I/I₀).',
+      tipR2: 'Шугаман хамаарлын үзүүлэлт (0–1). Байгалийн будаг өндөр концентрацид муруйдаг тул хэсэгчилсэн RGB муруйгаар тааруулдаг.',
+      tipSlope: 'Шугаман калибровкийн шулуунгийн налуу (m): 1 нэгж pH эсвэл мг/л тутамд дохио хэр өөрчлөгдөхийг харуулна.',
+      tipSd: 'n = 3 давтан хэмжсэн хоосон (blank) туузын гэрэлтэлтийн стандарт хазайлт. Бага байх тусам туузын давтагдах чанар сайн.',
+      tipLod: 'Илрүүлэх хязгаар (3.3 × SD / m): туузыг тэг утгаас найдвартай ялгаж чадах хамгийн бага концентраци.',
+      detHealthTitle: 'Эрүүл мэндийн эрсдэл ба химийн тайлбар',
+      histKicker: 'Хадгалсан усны шинжилгээ (Хөтөчийн санах ойд)',
+      histTitle: 'Шинжилгээний түүх ба шүүлтүүрийн үр дүн',
+      histDesc: 'Өмнөх шинжилгээнүүдээ хянах, төлөвөөр шүүх, шүүхээс өмнөх ба дараах үр дүнг харьцуулах боломжтой.',
+      btnSaveCurrentHist: 'Одоогийн уншилтыг хадгалах',
+      btnExportCsv: 'CSV татах',
+      btnClearHist: 'Түүх цэвэрлэх',
+      cmpTitle: 'Шүүлтүүрээс өмнө ба дараах харьцуулалт',
+      cmpVs: 'ба',
+      cmpPhShift: 'pH өөрчлөлт (ΔpH)',
+      cmpFeRem: 'Төмрийн бууралт',
+      cmpClRem: 'Хлорын бууралт',
+      cmpNA: 'Тооцоолох боломжгүй',
+      histSearchPh: 'Дээжийн нэрээр хайх...',
+      filterAll: 'Бүгд', filterSafe: 'Хэвийн', filterCaution: 'Анхаар', filterUnsafe: 'Аюултай',
+      histColDate: 'Огноо / Цаг',
+      histColSample: 'Дээжийн нэр',
+      histColIron: 'Төмөр (мг/л)',
+      histColCl2: 'Хлор (мг/л)',
+      histColVerdict: 'Дүгнэлт',
+      histColActions: 'Үйлдэл',
+      btnLoad: 'Ачаалах',
+      btnDelete: 'Устгах',
+      histEmpty: 'Энэ шүүлтүүрт тохирох хадгалсан шинжилгээ алга.',
+      confirmClear: 'Хадгалсан бүх түүхийг устгах уу?',
+      savedAlert: '"{name}" дээжийг Түүхэнд хадгаллаа.',
+      calPresetsKicker: 'Шүүгч ба лабораторийн бэлэн дээжүүд (Энгийн хэрэглэгчээс тусдаа)',
+      calPresetsTitle: 'Ажлын хүснэгтийн дээж (S1–S6) ба хяналт (B1–B6)',
+      calPresetsDesc: 'Бүртгэсэн дурын дээж дээр дарж Шуурхай шалгах болон Дэлгэрэнгүй хэсэгт ачаална уу.',
+      calTable4B: 'Хүснэгт 4B — Ус ба шүүлтүүрийн дээж',
+      calTable4A: 'Хүснэгт 4A — Өвөрмөц чанар ба харилцан нөлөөллийн хяналт',
+      calMetricsKicker: 'Эх сурвалж: HydroStrip_Calibration_Data_Template.xlsx (Samsung S25, n=3)',
+      calMetricsTitle: 'Калибровкийн үзүүлэлтүүдийн хураангуй',
+      calColPad: 'Илрүүлэгч дэвсгэр',
+      calColRange: 'Хүрээ',
+      calColPts: 'Цэгийн тоо',
+      calColR2: 'R² (Дохио)',
+      calColSlope: 'Налуу (m)',
+      calColSd: 'Хоосон SD',
+      calColLod: 'Тооцсон LOD',
+      calColStatus: 'Төлөв',
+      badgeSafe: 'Хэвийн',
+      badgeLow: 'Бага / ул мөр',
+      badgeCaution: 'Анхаар',
+      badgeUnsafe: 'Аюултай / Их',
+      badgeReady: 'БЭЛЭН',
+      unitMgL: 'мг/л',
+      inputSwatch: 'Оруулсан өнгө',
+      matchedSwatch: 'Таарсан эталон',
+      alarmHighPh: 'Анхааруулга > 8.5',
+      limitFe: '≤ 0.3 мг/л',
+      limitCl2: '0.3 – 0.5 мг/л',
+      mLblPh: 'pH түвшин', mTipPh: 'Хүчиллэг / шүлтлэг байдал (6.5–8.5 хэвийн).',
+      mSubPhOk: 'Хэвийн (6.5–8.5)', mSubPhBad: '6.5–8.5-аас гадна',
+      mLblFe: 'Төмөр (Fe)', mTipFe: 'Ууссан төмөр мг/л (хязгаар 0.3 мг/л).',
+      mSubFeOk: '0.3 мг/л-ээс бага', mSubFeBad: '0.3-аас {x} дахин их',
+      mLblCl: 'Хлор (Cl₂)', mTipCl: 'Чөлөөт хлорын үлдэгдэл мг/л (0.3–0.5 тохиромжтой).',
+      mSubClLow: 'Бага / үлдэгдэлгүй', mSubClOk: '0.3–0.5 мг/л', mSubClBad: '0.5 мг/л-ээс их',
+      gTitlePh: 'pH хэмжүүр (0 – 14)', gLimPh: 'Аюулгүй бүс: 6.5 – 8.5',
+      gTitleFe: 'Ууссан төмөр (0 – 20 мг/л)', gLimFe: 'Аюулгүй бүс: ≤ 0.3 мг/л',
+      gTitleCl: 'Чөлөөт хлор (0 – 12 мг/л)', gLimCl: 'Зорилтот үлдэгдэл: 0.3 – 0.5 мг/л',
+      hc1T: 'pH ба хоолойн зэврэлт',
+      hc1B: 'pH 6.5-аас бага үед хүчиллэг ус металл хоолойг (зэс, төмөр, хар тугалга) зэврүүлдэг. pH 8.5-аас их үед ус гашуун амттай болж тунадас үүсгэн, хлорын ариутгалыг сулруулдаг.',
+      hc2T: 'Ууссан төмөр (Fe)',
+      hc2B: '0.3 мг/л-ээс их бол металл амт, зэвэн толбо үүсгэдэг. Өндөр үед (> 2 мг/л) ходоод гэдэс хямраах, төмрийн илүүдэлтэй хүмүүст эрсдэлтэй. Тайлбар: Хар цайны шугаман LOD = 2.23 мг/л.',
+      hc3T: 'Чөлөөт хлор (Cl₂)',
+      hc3B: '0.3–0.5 мг/л нь шугам хоолой дахь усыг нянгаас хамгаална. 0.5 мг/л-ээс их бол хлорын үнэр гарч нүд, арьс цочроон, органик бодистой урвалд орж дайвар бүтээгдэхүүн (DBP) үүсгэж болзошгүй.',
+      footerSource: 'Hydroscan — HydroStrip_Calibration_Data_Template.xlsx өгөгдлөөс (MNS 0900:2018 • Samsung S25)',
+      seedTsPrefix: 'Хүснэгт'
+    }
+  };
+
+  /* ---------------- Viewport-Aware Floating Tooltip Manager ---------------- */
+  const tooltipEl = document.getElementById('floatingTooltip');
+  let activeTipBtn = null;
+
+  function positionTooltip(btn) {
+    const text = btn.getAttribute('data-tip') || '';
+    if (!text) return;
+    tooltipEl.textContent = text;
+    tooltipEl.className = 'floating-tooltip';
+    tooltipEl.style.left = '0px';
+    tooltipEl.style.top = '0px';
+    tooltipEl.setAttribute('aria-hidden', 'false');
+
+    const rect = btn.getBoundingClientRect();
+    const headerH = document.querySelector('header').getBoundingClientRect().height || 64;
+    const tipW = tooltipEl.offsetWidth;
+    const tipH = tooltipEl.offsetHeight;
+    const margin = 12;
+
+    const spaceAbove = rect.top - headerH - 8;
+    const placeTop = spaceAbove >= tipH + 10;
+
+    let top = placeTop ? (rect.top - tipH - 10) : (rect.bottom + 10);
+    if (top < 8) top = 8;
+    if (top + tipH > window.innerHeight - 8) top = Math.max(8, window.innerHeight - tipH - 8);
+
+    const centerX = rect.left + rect.width / 2;
+    let left = centerX - tipW / 2;
+    left = Math.max(margin, Math.min(window.innerWidth - tipW - margin, left));
+
+    const arrowX = Math.max(12, Math.min(tipW - 12, centerX - left));
+    tooltipEl.style.setProperty('--arrow-left', `${arrowX}px`);
+    tooltipEl.style.left = `${Math.round(left)}px`;
+    tooltipEl.style.top = `${Math.round(top)}px`;
+    tooltipEl.classList.add(placeTop ? 'pos-top' : 'pos-bottom', 'visible');
+  }
+
+  function showTooltip(btn) {
+    if (activeTipBtn && activeTipBtn !== btn) activeTipBtn.classList.remove('tip-open');
+    activeTipBtn = btn;
+    btn.classList.add('tip-open');
+    positionTooltip(btn);
+  }
+
+  function hideTooltip() {
+    if (activeTipBtn) { activeTipBtn.classList.remove('tip-open'); activeTipBtn = null; }
+    tooltipEl.classList.remove('visible');
+    tooltipEl.setAttribute('aria-hidden', 'true');
+  }
+
+  document.addEventListener('pointerenter', (e) => {
+    const btn = e.target.closest && e.target.closest('.tip');
+    if (btn && e.pointerType !== 'touch') showTooltip(btn);
+  }, true);
+  document.addEventListener('pointerleave', (e) => {
+    const btn = e.target.closest && e.target.closest('.tip');
+    if (btn && e.pointerType !== 'touch' && btn === activeTipBtn) hideTooltip();
+  }, true);
+  document.addEventListener('focusin', (e) => {
+    const btn = e.target.closest && e.target.closest('.tip');
+    if (btn) showTooltip(btn);
+  });
+  document.addEventListener('focusout', (e) => {
+    const btn = e.target.closest && e.target.closest('.tip');
+    if (btn && btn === activeTipBtn) hideTooltip();
+  });
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest && e.target.closest('.tip');
+    if (btn) {
+      e.preventDefault(); e.stopPropagation();
+      if (activeTipBtn === btn && tooltipEl.classList.contains('visible')) hideTooltip();
+      else showTooltip(btn);
+    } else if (activeTipBtn) {
+      hideTooltip();
+    }
+  });
+  window.addEventListener('scroll', hideTooltip, { capture: true, passive: true });
+  window.addEventListener('resize', hideTooltip);
+
+  /* ---------------- Colorimetric Engine ---------------- */
+  const dist = (a, b) => Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]);
+  const lum = (c) => 0.299*c[0] + 0.587*c[1] + 0.114*c[2];
+  const scaleW = (rgb, w) => [0,1,2].map(i => Math.min(255, rgb[i] * (255 / Math.max(1, w[i]))));
+  const cssRgb = (c) => `rgb(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])})`;
+  const fmtRgb = (c) => `(${c.map(v => Math.round(v)).join(', ')})`;
+
+  function matchCurve(rgb, rows, key) {
+    let bestD = Infinity, bestV = rows[0].v, bestP = rows[0][key];
+    for (let i = 0; i < rows.length - 1; i++) {
+      const p0 = rows[i][key], p1 = rows[i+1][key];
+      const d = [p1[0]-p0[0], p1[1]-p0[1], p1[2]-p0[2]];
+      const denom = d[0]*d[0] + d[1]*d[1] + d[2]*d[2];
+      const t = denom > 0 ? Math.max(0, Math.min(1, ((rgb[0]-p0[0])*d[0] + (rgb[1]-p0[1])*d[1] + (rgb[2]-p0[2])*d[2]) / denom)) : 0;
+      const proj = [p0[0]+t*d[0], p0[1]+t*d[1], p0[2]+t*d[2]];
+      const dd = dist(rgb, proj);
+      if (dd < bestD) { bestD = dd; bestV = rows[i].v + t*(rows[i+1].v - rows[i].v); bestP = proj; }
+    }
+    return { value: bestV, dist: bestD, matched: bestP };
+  }
+
+  function evaluate(sample, mode = 'ref', lang = 'en') {
+    const t = I18N[lang];
+    const key = mode === 'norm' ? 'norm' : 'raw';
+    const w = sample.white || WHITE_DEFAULT;
+    const sCab = scaleW(sample.cab, w), sTurm = scaleW(sample.turm, w), sIron = scaleW(sample.iron, w), sCl2 = scaleW(sample.cl2, w);
+    const mCab = matchCurve(sCab, CAL.cabbage, key);
+    const mTurm = matchCurve(sTurm, CAL.turmeric, key);
+    const mIron = matchCurve(sIron, CAL.iron, key);
+    const mCl2 = matchCurve(sCl2, CAL.chlorine, key);
+
+    const ph = (mCab.value >= 8.3 && mTurm.value >= 8.4) ? (mCab.value + mTurm.value) / 2 : mCab.value;
+    const phSt = (ph >= 6.5 && ph <= 8.5) ? 'safe' : (ph < 5.5 || ph > 9.5) ? 'unsafe' : 'caution';
+    const feSt = mIron.value <= 0.3 ? 'safe' : mIron.value >= 3.0 ? 'unsafe' : 'caution';
+    const clSt = mCl2.value > 1.5 ? 'unsafe' : mCl2.value > 0.5 ? 'caution' : (mCl2.value >= 0.3 ? 'safe' : 'low');
+    const overall = (phSt === 'unsafe' || feSt === 'unsafe' || clSt === 'unsafe') ? 'unsafe'
+      : (phSt === 'caution' || feSt === 'caution' || clSt === 'caution') ? 'caution' : 'safe';
+
+    const cabSig = (sCab[0]-sCab[1])/Math.max(1, sCab[0]+sCab[1]);
+    const turmSig = (sTurm[0]-sTurm[1])/Math.max(1, sTurm[0]+sTurm[1]);
+    const ironOd = -Math.log10(Math.max(1e-4, lum(sIron)/Math.max(1, lum(CAL.iron[0][key]))));
+    const cl2Od = -Math.log10(Math.max(1e-4, sCl2[0]/Math.max(1, CAL.chlorine[0][key][0])));
+
+    return {
+      ph, phSt, feSt, clSt, overall,
+      pads: {
+        cab:  { label: lang==='mn' ? '1-р дэвсгэр: Улаан байцаа (pH)' : 'Pad 1: Red Cabbage (pH)', raw: sample.cab, scaled: sCab, m: mCab, sig: cabSig, unit: 'pH', limit: '6.5 – 8.5', st: phSt },
+        turm: { label: lang==='mn' ? '2-р дэвсгэр: Куркума (pH > 8.5)' : 'Pad 2: Turmeric (pH > 8.5)', raw: sample.turm, scaled: sTurm, m: mTurm, sig: turmSig, unit: 'pH', limit: t.alarmHighPh, st: mTurm.value > 8.5 ? 'caution' : 'safe' },
+        iron: { label: lang==='mn' ? '3-р дэвсгэр: Хар цай (Төмөр - Fe)' : 'Pad 3: Black Tea (Iron - Fe)', raw: sample.iron, scaled: sIron, m: mIron, sig: ironOd, unit: t.unitMgL, limit: t.limitFe, st: feSt },
+        cl2:  { label: lang==='mn' ? '4-р дэвсгэр: Цардуул + NaI (Cl₂)' : 'Pad 4: Starch + NaI (Cl₂)', raw: sample.cl2, scaled: sCl2, m: mCl2, sig: cl2Od, unit: t.unitMgL, limit: t.limitCl2, st: clSt }
+      }
+    };
+  }
+
+  /* ---------------- App State ---------------- */
+  const state = {
+    lang: 'en', mode: 'ref', activeId: 'S4',
+    sample: JSON.parse(JSON.stringify(SAMPLES[3])),
+    orient: 'vertical', boxes: [], dragIdx: null,
+    stream: null, facing: 'environment', img: null,
+    histFilter: 'all', histSearch: '',
+    history: [],
+    lastWhiteRgb: [...WHITE_DEFAULT],
+    lastLightKey: null,
+    diagState: null, // { type: 'file'|'iframe'|'noApi'|'needSrc'|'blocked', errName? }
+    timers: {
+      dip: { iv: null, rem: 5, dur: 5, done: false },
+      wait: { iv: null, rem: 60, dur: 60, done: false }
+    }
+  };
+
+  function getSampleDisplayName(s) {
+    if (state.lang === 'mn' && s.mnName) return s.mnName;
+    if (s.nameType === 'visual') return state.lang === 'mn' ? 'Өнгөөр тааруулсан тест' : 'Visual Strip Match';
+    if (s.nameType === 'liveCam') return state.lang === 'mn' ? 'Шууд камерын уншилт' : 'Live Camera Scan';
+    if (s.nameType === 'photoResample') return state.lang === 'mn' ? 'Оруулсан тестийн зураг' : 'Uploaded Strip Photo';
+    if (s.nameType === 'photoFile') return (state.lang === 'mn' ? 'Зураг: ' : 'Photo: ') + (s.fileName || '');
+    return s.name;
+  }
+
+  function getSampleDisplayNote(s) {
+    if (state.lang === 'mn' && s.mnNote) return s.mnNote;
+    if (s.nameType === 'visual') return state.lang === 'mn' ? 'Өнгө тохируулах слайдер ашиглан тааруулсан' : 'Matched using interactive strip color sliders';
+    if (s.noteType === 'sampledWhite') {
+      const lbl = I18N[state.lang].whiteCardLbl;
+      return `${lbl}: ${fmtRgb(s.white || WHITE_DEFAULT)}`;
+    }
+    return s.note || '';
+  }
+
+  function fmtHistoryTs(item) {
+    if (item.seedId) return `${I18N[state.lang].seedTsPrefix} ${item.seedId}`;
+    return item.ts;
+  }
+
+  function loadHistory() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (Array.isArray(saved) && saved.length) {
+        state.history = saved.map(it => {
+          if (!it.seedId && typeof it.ts === 'string' && /^Workbook S\d$/.test(it.ts)) {
+            it.seedId = it.ts.replace('Workbook ', '');
+          }
+          // Attach mnName if matching a preset sample
+          if (it.sample && it.sample.id) {
+            const match = SAMPLES.find(x => x.id === it.sample.id) || CONTROLS.find(x => x.id === it.sample.id);
+            if (match) { it.sample.mnName = match.mnName; it.sample.mnNote = match.mnNote; }
+          }
+          return it;
+        });
+        return;
+      }
+    } catch (_) {}
+    state.history = [
+      { uid: 'seed_s3', seedId: 'S3', ts: 'Workbook S3', sample: JSON.parse(JSON.stringify(SAMPLES[2])) },
+      { uid: 'seed_s4', seedId: 'S4', ts: 'Workbook S4', sample: JSON.parse(JSON.stringify(SAMPLES[3])) },
+      { uid: 'seed_s1', seedId: 'S1', ts: 'Workbook S1', sample: JSON.parse(JSON.stringify(SAMPLES[0])) }
+    ];
+  }
+
+  function saveHistoryStore() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.history)); } catch (_) {}
+  }
+
+  function addCurrentToHistory() {
+    const label = getSampleDisplayName(state.sample);
+    const now = new Date();
+    const ts = `${now.toLocaleDateString()} ${now.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })}`;
+    state.history.unshift({ uid: 'h_' + Date.now(), ts, sample: JSON.parse(JSON.stringify(state.sample)) });
+    saveHistoryStore();
+    renderHistory();
+    alert(I18N[state.lang].savedAlert.replace('{name}', label));
+  }
+
+  /* ---------------- Navigation ---------------- */
+  function showPage(page) {
+    hideTooltip();
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${page}`));
+    document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+    if (page !== 'overview' && state.stream) stopCamera();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  document.querySelectorAll('[data-page]').forEach(b => b.addEventListener('click', () => showPage(b.dataset.page)));
+  document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => showPage(b.dataset.go)));
+
+  /* ---------------- Scanner Mode Switch ---------------- */
+  function setScanMode(m) {
+    hideTooltip();
+    document.getElementById('tabVisual').classList.toggle('active', m === 'visual');
+    document.getElementById('tabCamera').classList.toggle('active', m === 'camera');
+    document.getElementById('panel-visual').classList.toggle('active', m === 'visual');
+    document.getElementById('panel-camera').classList.toggle('active', m === 'camera');
+    if (m === 'camera') runCameraDiagnostic();
+    if (m === 'visual' && state.stream) stopCamera();
+  }
+  document.getElementById('tabVisual').addEventListener('click', () => setScanMode('visual'));
+  document.getElementById('tabCamera').addEventListener('click', () => setScanMode('camera'));
+
+  /* ---------------- Visual Strip + RGB Sliders ---------------- */
+  const SLIDER_META = [
+    { key: 'cab',  calKey: 'cabbage',  en: 'Pad 1 — Red Cabbage (pH)',         mn: '1-р дэвсгэр — Улаан байцаа (pH)',       swIdx: [1,2,4,5,7,8,11] },
+    { key: 'turm', calKey: 'turmeric', en: 'Pad 2 — Turmeric (High pH > 8.5)', mn: '2-р дэвсгэр — Куркума (Шүлтлэг pH>8.5)', swIdx: [5,6,7,8,9,10,11] },
+    { key: 'iron', calKey: 'iron',     en: 'Pad 3 — Black Tea (Iron - Fe)',    mn: '3-р дэвсгэр — Хар цай (Төмөр - Fe)',     swIdx: [0,1,3,5,7,8,9] },
+    { key: 'cl2',  calKey: 'chlorine', en: 'Pad 4 — Starch + NaI (Chlorine)',  mn: '4-р дэвсгэр — Цардуул + NaI (Хлор)',     swIdx: [0,1,2,4,6,8,10] }
+  ];
+
+  function buildVisualSliders() {
+    const wrap = document.getElementById('slidersCol');
+    wrap.innerHTML = SLIDER_META.map(pm => {
+      const swatches = pm.swIdx.map(idx => {
+        const pt = CAL[pm.calKey][idx];
+        const r = Math.round(pt.raw[0] * (225/255));
+        const g = Math.round(pt.raw[1] * (225/255));
+        const b = Math.round(pt.raw[2] * (225/255));
+        const swTitle = state.lang === 'mn' ? pt.mnName : pt.name;
+        return `<button type="button" class="swatch-btn" data-pad="${pm.key}" data-rgb="${r},${g},${b}" style="background:${cssRgb(pt.raw)}" title="${swTitle}" aria-label="${swTitle}"></button>`;
+      }).join('');
+      const headTitle = state.lang === 'mn' ? pm.mn : pm.en;
+      return `
+        <div class="pad-slider-card">
+          <div class="pad-slider-head">
+            <span>${headTitle}</span>
+            <span class="pad-slider-rgb mono" id="slRgb_${pm.key}">(0,0,0)</span>
+          </div>
+          <div class="rgb-slider-grid">
+            ${['R','G','B'].map((ch, i) => `
+              <div class="rgb-slider-item">
+                <label><span>${ch}</span><span class="mono" id="slVal_${pm.key}_${i}">0</span></label>
+                <input type="range" min="0" max="255" id="sl_${pm.key}_${i}" data-pad="${pm.key}" data-ch="${i}" />
+              </div>
+            `).join('')}
+          </div>
+          <div class="quick-swatches">${swatches}</div>
+        </div>
+      `;
+    }).join('');
+
+    wrap.querySelectorAll('input[type=range]').forEach(inp => {
+      inp.addEventListener('input', () => {
+        const k = inp.dataset.pad, ch = Number(inp.dataset.ch);
+        state.activeId = '';
+        state.sample.id = '';
+        state.sample.mnName = '';
+        state.sample.mnNote = '';
+        state.sample.nameType = 'visual';
+        state.sample.name = 'Visual Strip Match';
+        state.sample.note = 'Matched using interactive strip color sliders';
+        state.sample.white = [...WHITE_DEFAULT];
+        state.sample[k][ch] = Number(inp.value);
+        renderAll();
+      });
+    });
+
+    wrap.querySelectorAll('.swatch-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const k = btn.dataset.pad;
+        const rgb = btn.dataset.rgb.split(',').map(Number);
+        state.activeId = '';
+        state.sample.id = '';
+        state.sample.mnName = '';
+        state.sample.mnNote = '';
+        state.sample.nameType = 'visual';
+        state.sample.name = 'Visual Strip Match';
+        state.sample.note = 'Matched using quick color swatch & sliders';
+        state.sample.white = [...WHITE_DEFAULT];
+        state.sample[k] = rgb;
+        renderAll();
+      });
+    });
+  }
+
+  function syncVisualSliders() {
+    ['cab','turm','iron','cl2'].forEach(k => {
+      const rgb = state.sample[k];
+      const padEl = document.getElementById(`vPad_${k}`);
+      if (padEl) padEl.style.backgroundColor = cssRgb(scaleW(rgb, state.sample.white || WHITE_DEFAULT));
+      const lbl = document.getElementById(`slRgb_${k}`);
+      if (lbl) lbl.textContent = `RGB ${fmtRgb(rgb)}`;
+      for (let i = 0; i < 3; i++) {
+        const sl = document.getElementById(`sl_${k}_${i}`);
+        const vl = document.getElementById(`slVal_${k}_${i}`);
+        if (sl) sl.value = Math.round(rgb[i]);
+        if (vl) vl.textContent = Math.round(rgb[i]);
+      }
+    });
+  }
+
+  /* ---------------- Camera Diagnostic + Live Stream + Photo ---------------- */
+  const video = document.getElementById('cameraVideo');
+  const canvas = document.getElementById('scannerCanvas');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const off = document.createElement('canvas');
+  const offCtx = off.getContext('2d', { willReadFrequently: true });
+
+  function renderDiag() {
+    const el = document.getElementById('camDiag');
+    const ds = state.diagState;
+    if (!ds) { el.className = 'diag-banner'; el.innerHTML = ''; return; }
+    const t = I18N[state.lang];
+    let html = '', isInfo = false;
+    if (ds.type === 'file') html = t.diagFile;
+    else if (ds.type === 'iframe') { html = t.diagIframe; isInfo = true; }
+    else if (ds.type === 'noApi') html = t.diagNoApi;
+    else if (ds.type === 'needSrc') html = t.diagNeedSrc;
+    else if (ds.type === 'blocked') {
+      const extra = ds.inIframe ? t.diagBlockedIframe : t.diagBlockedPerm;
+      html = `<strong>${t.diagBlockedPrefix} (${ds.errName}):</strong> ${extra}`;
+    }
+    el.className = 'diag-banner show' + (isInfo ? ' info' : '');
+    el.innerHTML = html;
+  }
+
+  function renderLightQuality() {
+    const t = I18N[state.lang];
+    const base = `${t.whiteCardLbl} ${fmtRgb(state.lastWhiteRgb)}`;
+    document.getElementById('lightQuality').textContent = state.lastLightKey
+      ? `${base} — ${t[state.lastLightKey]}`
+      : base;
+  }
+
+  function runCameraDiagnostic() {
+    const inIframe = window.self !== window.top;
+    const isFile = window.location.protocol === 'file:';
+    const isSecure = window.isSecureContext;
+    if (isFile) state.diagState = { type: 'file' };
+    else if (inIframe) state.diagState = { type: 'iframe' };
+    else if (!isSecure || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) state.diagState = { type: 'noApi' };
+    else state.diagState = null;
+    renderDiag();
+  }
+
+  function defaultBoxes(orient) {
+    if (orient === 'horizontal') return [
+      { key:'white', label:'W', x:0.15, y:0.22, w:0.10, h:0.12 },
+      { key:'cab',   label:'1', x:0.18, y:0.55, w:0.08, h:0.11 },
+      { key:'turm',  label:'2', x:0.37, y:0.55, w:0.08, h:0.11 },
+      { key:'iron',  label:'3', x:0.56, y:0.55, w:0.08, h:0.11 },
+      { key:'cl2',   label:'4', x:0.75, y:0.55, w:0.08, h:0.11 }
+    ];
+    return [
+      { key:'white', label:'W', x:0.20, y:0.18, w:0.12, h:0.14 },
+      { key:'cab',   label:'1', x:0.48, y:0.14, w:0.09, h:0.11 },
+      { key:'turm',  label:'2', x:0.48, y:0.33, w:0.09, h:0.11 },
+      { key:'iron',  label:'3', x:0.48, y:0.52, w:0.09, h:0.11 },
+      { key:'cl2',   label:'4', x:0.48, y:0.71, w:0.09, h:0.11 }
+    ];
+  }
+  state.boxes = defaultBoxes(state.orient);
+
+  function drawCoverToOffscreen(src, sw, sh) {
+    off.width = canvas.width; off.height = canvas.height;
+    const tr = canvas.width / canvas.height, sr = sw / sh;
+    let dx = 0, dy = 0, dw = canvas.width, dh = canvas.height;
+    if (sr > tr) { dw = canvas.height * sr; dx = (canvas.width - dw) / 2; }
+    else { dh = canvas.width / sr; dy = (canvas.height - dh) / 2; }
+    offCtx.fillStyle = '#0F172A'; offCtx.fillRect(0,0,off.width,off.height);
+    offCtx.drawImage(src, dx, dy, dw, dh);
+  }
+
+  function drawOverlay() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!state.stream && state.img) {
+      drawCoverToOffscreen(state.img, state.img.naturalWidth, state.img.naturalHeight);
+      ctx.drawImage(off, 0, 0);
+      document.getElementById('stagePlaceholder').classList.add('hidden');
+    } else if (!state.stream) {
+      document.getElementById('stagePlaceholder').classList.remove('hidden');
+    } else {
+      document.getElementById('stagePlaceholder').classList.add('hidden');
+    }
+    state.boxes.forEach((b, idx) => {
+      const x = b.x*canvas.width, y = b.y*canvas.height, w = b.w*canvas.width, h = b.h*canvas.height;
+      const isW = b.key === 'white';
+      ctx.save();
+      ctx.strokeStyle = isW ? '#38BDF8' : '#FFFFFF';
+      ctx.lineWidth = idx === state.dragIdx ? 3 : 2;
+      ctx.setLineDash(isW ? [6,4] : []);
+      ctx.strokeRect(x,y,w,h);
+      ctx.setLineDash([]);
+      ctx.fillStyle = isW ? '#0284C7' : '#0F4C81';
+      ctx.fillRect(x, Math.max(0, y-18), 22, 18);
+      ctx.fillStyle = '#FFF'; ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(b.label, x+11, Math.max(9, y-9));
+      ctx.restore();
+    });
+  }
+
+  function readFromOffscreen(nameType, fileName = '') {
+    if (state.stream && video.videoWidth) {
+      drawCoverToOffscreen(video, video.videoWidth, video.videoHeight);
+    } else if (state.img) {
+      drawCoverToOffscreen(state.img, state.img.naturalWidth, state.img.naturalHeight);
+    } else {
+      state.diagState = { type: 'needSrc' };
+      renderDiag(); return;
+    }
+    const res = {};
+    for (const b of state.boxes) {
+      const x0 = Math.max(0, Math.floor((b.x + b.w*0.2)*off.width));
+      const y0 = Math.max(0, Math.floor((b.y + b.h*0.2)*off.height));
+      const rw = Math.max(2, Math.floor(b.w*0.6*off.width));
+      const rh = Math.max(2, Math.floor(b.h*0.6*off.height));
+      const d = offCtx.getImageData(x0, y0, rw, rh).data;
+      let r=0, g=0, bl=0, n=0;
+      for (let i=0; i<d.length; i+=4) { r+=d[i]; g+=d[i+1]; bl+=d[i+2]; n++; }
+      res[b.key] = n ? [r/n, g/n, bl/n] : [128,128,128];
+    }
+    state.activeId = '';
+    state.sample = {
+      id: '',
+      nameType,
+      fileName,
+      noteType: 'sampledWhite',
+      name: nameType === 'liveCam' ? 'Live Camera Scan' : (nameType === 'photoFile' ? `Photo: ${fileName}` : 'Uploaded Strip Photo'),
+      mnName: '',
+      note: `Sampled white card: ${fmtRgb(res.white)}`,
+      white: res.white, cab: res.cab, turm: res.turm, iron: res.iron, cl2: res.cl2
+    };
+    state.lastWhiteRgb = [...res.white];
+    const wl = lum(res.white);
+    state.lastLightKey = wl > 248 ? 'lightGlare' : wl < 150 ? 'lightDim' : 'lightGood';
+    renderLightQuality();
+    renderAll();
+  }
+
+  function stopCamera() {
+    if (state.stream) { state.stream.getTracks().forEach(t => t.stop()); state.stream = null; }
+    video.srcObject = null; video.classList.remove('live');
+    document.getElementById('btnCapture').disabled = true;
+    document.getElementById('btnFlipCam').disabled = true;
+    document.getElementById('btnStopCam').style.display = 'none';
+    document.getElementById('btnStartCam').style.display = 'inline-flex';
+    drawOverlay();
+  }
+
+  async function startCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      runCameraDiagnostic(); return;
+    }
+    const attempts = [
+      { video: { facingMode: { ideal: state.facing }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+      { video: { facingMode: state.facing }, audio: false },
+      { video: true, audio: false }
+    ];
+    let lastErr = null;
+    for (const c of attempts) {
+      try {
+        stopCamera();
+        state.img = null; document.getElementById('btnResample').style.display = 'none';
+        state.stream = await navigator.mediaDevices.getUserMedia(c);
+        video.srcObject = state.stream;
+        video.classList.add('live');
+        await video.play();
+        state.diagState = null; renderDiag();
+        document.getElementById('btnCapture').disabled = false;
+        document.getElementById('btnFlipCam').disabled = false;
+        document.getElementById('btnStopCam').style.display = 'inline-flex';
+        document.getElementById('btnStartCam').style.display = 'none';
+        drawOverlay();
+        return;
+      } catch (e) { lastErr = e; }
+    }
+    state.diagState = {
+      type: 'blocked',
+      errName: lastErr ? (lastErr.name || 'Error') : 'Error',
+      inIframe: window.self !== window.top
+    };
+    renderDiag();
+  }
+
+  document.getElementById('btnStartCam').addEventListener('click', startCamera);
+  document.getElementById('btnStopCam').addEventListener('click', stopCamera);
+  document.getElementById('btnFlipCam').addEventListener('click', () => { state.facing = state.facing === 'environment' ? 'user' : 'environment'; startCamera(); });
+  document.getElementById('btnCapture').addEventListener('click', () => readFromOffscreen('liveCam'));
+  document.getElementById('btnResample').addEventListener('click', () => readFromOffscreen('photoResample'));
+
+  document.getElementById('photoInput').addEventListener('change', (e) => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    stopCamera();
+    const rd = new FileReader();
+    rd.onload = (ev) => {
+      const im = new Image();
+      im.onload = () => {
+        state.img = im;
+        document.getElementById('btnResample').style.display = 'inline-flex';
+        drawOverlay();
+        readFromOffscreen('photoFile', f.name);
+      };
+      im.src = ev.target.result;
+    };
+    rd.readAsDataURL(f);
+  });
+
+  // Draggable overlay boxes
+  canvas.addEventListener('pointerdown', (ev) => {
+    const r = canvas.getBoundingClientRect();
+    const nx = (ev.clientX - r.left)/r.width, ny = (ev.clientY - r.top)/r.height;
+    for (let i = state.boxes.length - 1; i >= 0; i--) {
+      const b = state.boxes[i];
+      if (nx >= b.x && nx <= b.x+b.w && ny >= b.y && ny <= b.y+b.h) {
+        state.dragIdx = i; canvas.setPointerCapture(ev.pointerId); return;
+      }
+    }
+  });
+  canvas.addEventListener('pointermove', (ev) => {
+    if (state.dragIdx === null) return;
+    const r = canvas.getBoundingClientRect();
+    const b = state.boxes[state.dragIdx];
+    b.x = Math.max(0, Math.min(1-b.w, (ev.clientX - r.left)/r.width - b.w/2));
+    b.y = Math.max(0, Math.min(1-b.h, (ev.clientY - r.top)/r.height - b.h/2));
+    drawOverlay();
+  });
+  canvas.addEventListener('pointerup', () => { state.dragIdx = null; });
+  document.getElementById('btnOrient').addEventListener('click', () => {
+    state.orient = state.orient === 'vertical' ? 'horizontal' : 'vertical';
+    document.getElementById('btnOrient').textContent = I18N[state.lang][state.orient === 'vertical' ? 'orientVertical' : 'orientHorizontal'];
+    state.boxes = defaultBoxes(state.orient); drawOverlay();
+  });
+  document.getElementById('btnResetBoxes').addEventListener('click', () => { state.boxes = defaultBoxes(state.orient); drawOverlay(); });
+
+  /* ---------------- Timers ---------------- */
+  function renderTimer(key, btnId, valId, cardId) {
+    const tm = state.timers[key];
+    const t = I18N[state.lang];
+    const val = document.getElementById(valId);
+    const btn = document.getElementById(btnId);
+    const card = document.getElementById(cardId);
+    if (tm.done) {
+      val.textContent = t.timerDone;
+      btn.textContent = t.timerStart;
+      card.classList.add('done');
+    } else if (tm.iv) {
+      val.textContent = `${String(tm.rem).padStart(2,'0')}${t.secSuffix}`;
+      btn.textContent = t.timerReset;
+      card.classList.remove('done');
+    } else {
+      val.textContent = `${String(tm.dur).padStart(2,'0')}${t.secSuffix}`;
+      btn.textContent = t.timerStart;
+      card.classList.remove('done');
+    }
+  }
+
+  function initTimer(key, btnId, valId, cardId) {
+    const tm = state.timers[key];
+    document.getElementById(btnId).addEventListener('click', () => {
+      if (tm.iv) {
+        clearInterval(tm.iv); tm.iv = null; tm.rem = tm.dur; tm.done = false;
+        renderTimer(key, btnId, valId, cardId); return;
+      }
+      tm.done = false; tm.rem = tm.dur;
+      tm.iv = setInterval(() => {
+        tm.rem--;
+        if (tm.rem <= 0) {
+          clearInterval(tm.iv); tm.iv = null; tm.done = true;
+        }
+        renderTimer(key, btnId, valId, cardId);
+      }, 1000);
+      renderTimer(key, btnId, valId, cardId);
+    });
+  }
+  initTimer('dip', 'btnDipTimer', 'dipTimerVal', 'dipTimerCard');
+  initTimer('wait', 'btnWaitTimer', 'waitTimerVal', 'waitTimerCard');
+
+  /* ---------------- Glossary Hint Toggle ---------------- */
+  document.getElementById('glossaryBox').addEventListener('toggle', (e) => {
+    const t = I18N[state.lang];
+    document.getElementById('glossHint').textContent = e.target.open ? t.glossCollapse : t.glossExpand;
+  });
+
+  /* ---------------- Render All Views ---------------- */
+  const ICONS = {
+    safe: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#065F46" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+    caution: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#92400E" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+    unsafe: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#991B1B" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>'
+  };
+
+  function badgeHtml(st) {
+    const t = I18N[state.lang];
+    if (st === 'safe') return `<span class="badge badge-safe">${t.badgeSafe}</span>`;
+    if (st === 'low') return `<span class="badge badge-info">${t.badgeLow}</span>`;
+    if (st === 'caution') return `<span class="badge badge-caution">${t.badgeCaution}</span>`;
+    return `<span class="badge badge-unsafe">${t.badgeUnsafe}</span>`;
+  }
+
+  function applyStaticI18n() {
+    const t = I18N[state.lang];
+    document.documentElement.lang = state.lang;
+    document.title = t.docTitle;
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const k = el.dataset.i18n;
+      if (t[k] !== undefined) el.textContent = t[k];
+    });
+    document.querySelectorAll('[data-tip-i18n]').forEach(el => {
+      const k = el.dataset.tipI18n;
+      if (t[k] !== undefined) el.setAttribute('data-tip', t[k]);
+    });
+    document.getElementById('visualStripWrap').setAttribute('aria-label', t.stripAria);
+    document.getElementById('histSearch').placeholder = t.histSearchPh;
+    document.getElementById('btnOrient').textContent = state.orient === 'vertical' ? t.orientVertical : t.orientHorizontal;
+    document.getElementById('glossHint').textContent = document.getElementById('glossaryBox').open ? t.glossCollapse : t.glossExpand;
+    renderTimer('dip', 'btnDipTimer', 'dipTimerVal', 'dipTimerCard');
+    renderTimer('wait', 'btnWaitTimer', 'waitTimerVal', 'waitTimerCard');
+    renderLightQuality();
+    renderDiag();
+  }
+
+  function renderAll() {
+    const t = I18N[state.lang];
+    const mn = state.lang === 'mn';
+    applyStaticI18n();
+    document.getElementById('langEN').classList.toggle('active', !mn);
+    document.getElementById('langMN').classList.toggle('active', mn);
+
+    const r = evaluate(state.sample, state.mode, state.lang);
+    const sName = getSampleDisplayName(state.sample);
+    const sNote = getSampleDisplayNote(state.sample);
+    const fe = r.pads.iron.m.value, cl = r.pads.cl2.m.value;
+
+    // Overview Verdict
+    document.getElementById('verdictBox').className = `verdict ${r.overall}`;
+    document.getElementById('verdictIcon').innerHTML = ICONS[r.overall];
+    document.getElementById('verdictTitle').textContent = r.overall === 'safe' ? t.verdictSafe : r.overall === 'caution' ? t.verdictCaution : t.verdictUnsafe;
+    document.getElementById('verdictSampleBadge').textContent = state.activeId ? `${t.demoBadge} ${state.activeId}` : t.customBadge;
+
+    const flags = [];
+    if (r.phSt !== 'safe') flags.push(`pH ${r.ph.toFixed(2)}`);
+    if (r.feSt !== 'safe') flags.push(`${mn ? 'Төмөр' : 'Iron'} ${fe.toFixed(2)} ${t.unitMgL}`);
+    if (r.clSt === 'caution' || r.clSt === 'unsafe') flags.push(`${mn ? 'Хлор' : 'Chlorine'} ${cl.toFixed(2)} ${t.unitMgL}`);
+
+    if (mn) {
+      document.getElementById('verdictSummary').textContent = r.overall === 'safe'
+        ? `${sName}: pH, төмөр болон хлорын үзүүлэлт MNS 0900:2018 стандартын хязгаарт байна.`
+        : r.overall === 'caution'
+        ? `${sName}: Анхаарах эсвэл хязгаараас давсан утга илэрлээ (${flags.join(', ')}). Тогтмол уухын өмнө шүүх эсвэл дахин шалгана уу.`
+        : `${sName}: Аюултай түвшин илэрлээ (${flags.join(', ')}). Цэвэршүүлээгүй усыг ууж болохгүй.`;
+    } else {
+      document.getElementById('verdictSummary').textContent = r.overall === 'safe'
+        ? `${sName}: pH, iron, and chlorine are within MNS 0900:2018 drinking water guidelines.`
+        : r.overall === 'caution'
+        ? `${sName}: Elevated or borderline reading (${flags.join(', ')}). Treat or re-test before regular drinking.`
+        : `${sName}: Unsafe level detected (${flags.join(', ')}). Do not drink untreated water.`;
+    }
+
+    document.getElementById('overviewMetrics').innerHTML = [
+      { lbl: t.mLblPh, tip: t.mTipPh, val: r.ph.toFixed(2), unit: '', st: r.phSt, sub: r.phSt === 'safe' ? t.mSubPhOk : t.mSubPhBad },
+      { lbl: t.mLblFe, tip: t.mTipFe, val: fe.toFixed(2), unit: t.unitMgL, st: r.feSt, sub: r.feSt === 'safe' ? t.mSubFeOk : t.mSubFeBad.replace('{x}', (fe/0.3).toFixed(1)) },
+      { lbl: t.mLblCl, tip: t.mTipCl, val: cl.toFixed(2), unit: t.unitMgL, st: r.clSt === 'low' ? 'safe' : r.clSt, sub: r.clSt === 'low' ? t.mSubClLow : (r.clSt === 'safe' ? t.mSubClOk : t.mSubClBad) }
+    ].map(m => `
+      <div class="mini-metric">
+        <div class="label-xs">${m.lbl}<button type="button" class="tip" data-tip="${m.tip}" aria-label="Help">?</button></div>
+        <div class="mini-metric-val mono">${m.val} <span style="font-size:12px;color:#64748B;font-weight:500;">${m.unit}</span></div>
+        <div class="mini-metric-status" style="color:${m.st==='safe'?'#065F46':m.st==='caution'?'#92400E':'#991B1B'}"><span class="dot dot-${m.st}"></span>${m.sub}</div>
+      </div>
+    `).join('');
+
+    const bullets = [];
+    if (r.feSt !== 'safe') {
+      bullets.push(mn
+        ? `<strong>Төмөр өндөр байна (${fe.toFixed(2)} мг/л — 0.3 мг/л хязгаараас ${(fe/0.3).toFixed(1)}× их):</strong> Металл амт, булингар, улбар толбо үүсгэнэ. Өндөр хэмжээтэй төмрийг уух нь дотор муухайрах, ходоод өвдөх, өтгөн хатах эрсдэлтэй.`
+        : `<strong>Iron is elevated (${fe.toFixed(2)} mg/L — ${(fe/0.3).toFixed(1)}× the 0.3 mg/L limit):</strong> Causes metallic taste, rust turbidity, and orange staining. Consuming higher iron levels can cause nausea, stomach discomfort, or constipation, and carries extra risk for people with iron-overload conditions.`);
+    }
+    if (r.ph < 6.5) {
+      bullets.push(mn
+        ? `<strong>Ус хүчиллэг байна (pH ${r.ph.toFixed(2)} &lt; 6.5):</strong> Металл хоолойг зэврүүлж зэс, төмөр, хар тугалгыг усанд уусгах эрсдэлтэй.`
+        : `<strong>Water is acidic (pH ${r.ph.toFixed(2)} &lt; 6.5):</strong> Can corrode metal pipes and leach dissolved copper, iron, or lead into drinking water.`);
+    }
+    if (r.ph > 8.5) {
+      bullets.push(mn
+        ? `<strong>Ус шүлтлэг байна (pH ${r.ph.toFixed(2)} &gt; 8.5):</strong> Гашуун/гулгамтгай амттай, тунадас үүсгэж, ариутгалын үр дүнг бууруулна.`
+        : `<strong>Water is alkaline (pH ${r.ph.toFixed(2)} &gt; 8.5):</strong> Bitter/slippery taste, scale buildup, and weaker disinfection.`);
+    }
+    if (cl > 0.5) {
+      bullets.push(mn
+        ? `<strong>Хлор хязгаараас их байна (${cl.toFixed(2)} мг/л &gt; 0.5 мг/л):</strong> Хурц хлорын үнэртэй; арьс, нүд, хоолой, ходоод цочроох ба ариутгалын дайвар бүтээгдэхүүн (DBP) үүсгэж болзошгүй.`
+        : `<strong>Chlorine is above limit (${cl.toFixed(2)} mg/L &gt; 0.5 mg/L):</strong> Strong bleach odor; may irritate skin, eyes, throat, or stomach and form disinfection byproducts (DBPs).`);
+    }
+    if (bullets.length === 0) {
+      bullets.push(mn
+        ? `<strong>Хэмжсэн бүх үзүүлэлт хэвийн байна:</strong> pH, ууссан төмөр болон чөлөөт хлор нь MNS 0900:2018 стандартын хязгаарт багтаж байна.`
+        : `<strong>All measured parameters look acceptable:</strong> pH, dissolved iron, and free chlorine fall within MNS 0900:2018 thresholds.`);
+    }
+    document.getElementById('guidanceList').innerHTML = bullets.map(b => `<li><span class="dot dot-${r.overall}" style="margin-top:6px;"></span><span>${b}</span></li>`).join('');
+
+    syncVisualSliders();
+
+    // Details Page
+    document.getElementById('detSampleTitle').textContent = `${state.activeId ? state.activeId + ' — ' : ''}${sName}`;
+    document.getElementById('detSampleNote').textContent = sNote;
+    document.getElementById('detMatchMode').value = state.mode;
+
+    const gauges = [
+      { title: t.gTitlePh, val: r.ph.toFixed(2), pct: (r.ph/14)*100, sL: (6.5/14)*100, sW: (2/14)*100, lim: t.gLimPh, st: r.phSt },
+      { title: t.gTitleFe, val: `${fe.toFixed(2)} ${t.unitMgL}`, pct: Math.min(100, (fe/20)*100), sL: 0, sW: Math.max(3, (0.3/20)*100), lim: t.gLimFe, st: r.feSt },
+      { title: t.gTitleCl, val: `${cl.toFixed(2)} ${t.unitMgL}`, pct: Math.min(100, (cl/12)*100), sL: (0.3/12)*100, sW: Math.max(3, (0.2/12)*100), lim: t.gLimCl, st: r.clSt }
+    ];
+    document.getElementById('rangeGauges').innerHTML = gauges.map(g => `
+      <div class="gauge-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <strong style="font-size:13px;">${g.title}</strong>${badgeHtml(g.st)}
+        </div>
+        <div class="mono" style="font-size:20px;font-weight:700;margin-top:4px;">${g.val}</div>
+        <div class="gauge-bar">
+          <div class="gauge-safe" style="left:${g.sL}%;width:${g.sW}%;"></div>
+          <div class="gauge-marker" style="left:${g.pct}%;"></div>
+        </div>
+        <div style="font-size:11.5px;color:var(--text-muted);">${g.lim}</div>
+      </div>
+    `).join('');
+
+    document.getElementById('detTableBody').innerHTML = ['cab','turm','iron','cl2'].map(k => {
+      const p = r.pads[k];
+      const vStr = p.unit === 'pH' ? `pH ${p.m.value.toFixed(2)}` : `${p.m.value.toFixed(2)} ${p.unit}`;
+      return `<tr>
+        <td><strong>${p.label}</strong></td>
+        <td class="mono" style="font-weight:700;">${vStr}</td>
+        <td class="mono">${p.limit}</td>
+        <td class="mono">${fmtRgb(p.raw)}</td>
+        <td><span class="swatch" style="background:${cssRgb(p.raw)}" title="${t.inputSwatch}"></span> <span style="font-size:11px;color:#64748B;">→</span> <span class="swatch" style="background:${cssRgb(p.m.matched)}" title="${t.matchedSwatch}"></span></td>
+        <td class="mono">${p.m.dist.toFixed(1)}</td>
+        <td class="mono">${p.sig.toFixed(3)}</td>
+        <td>${badgeHtml(p.st)}</td>
+      </tr>`;
+    }).join('');
+
+    document.getElementById('detHealthCards').innerHTML = [
+      { t: t.hc1T, b: t.hc1B },
+      { t: t.hc2T, b: t.hc2B },
+      { t: t.hc3T, b: t.hc3B }
+    ].map(c => `<div style="border:1px solid var(--border);border-radius:9px;padding:12px;"><strong style="font-size:13.5px;display:block;margin-bottom:4px;">${c.t}</strong><p style="font-size:12.5px;color:var(--text-secondary);">${c.b}</p></div>`).join('');
+
+    document.querySelectorAll('#samplePills .pill, #controlPills .pill').forEach(p => p.classList.toggle('active', p.dataset.id === state.activeId));
+  }
+
+  /* ---------------- History & Filter Comparison ---------------- */
+  function renderHistory() {
+    const t = I18N[state.lang];
+    const filtered = state.history.filter(item => {
+      const ev = evaluate(item.sample, state.mode, state.lang);
+      if (state.histFilter !== 'all' && ev.overall !== state.histFilter) return false;
+      const dName = getSampleDisplayName(item.sample).toLowerCase();
+      const rawName = (item.sample.name || '').toLowerCase();
+      const q = state.histSearch.toLowerCase();
+      if (q && !dName.includes(q) && !rawName.includes(q)) return false;
+      return true;
+    });
+
+    document.getElementById('histTableBody').innerHTML = filtered.length ? filtered.map(item => {
+      const ev = evaluate(item.sample, state.mode, state.lang);
+      const dispName = getSampleDisplayName(item.sample);
+      return `<tr>
+        <td class="mono" style="font-size:12px;">${fmtHistoryTs(item)}</td>
+        <td><strong>${dispName}</strong></td>
+        <td class="mono">${ev.ph.toFixed(2)}</td>
+        <td class="mono">${ev.pads.iron.m.value.toFixed(2)}</td>
+        <td class="mono">${ev.pads.cl2.m.value.toFixed(2)}</td>
+        <td>${badgeHtml(ev.overall)}</td>
+        <td>
+          <div class="btn-row">
+            <button type="button" class="btn btn-sm" data-load-uid="${item.uid}">${t.btnLoad}</button>
+            <button type="button" class="btn btn-sm" data-del-uid="${item.uid}">${t.btnDelete}</button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('') : `<tr><td colspan="7" style="text-align:center;color:#64748B;">${t.histEmpty}</td></tr>`;
+
+    document.querySelectorAll('[data-load-uid]').forEach(b => b.addEventListener('click', () => {
+      const it = state.history.find(x => x.uid === b.dataset.loadUid);
+      if (it) { state.activeId = it.sample.id || ''; state.sample = JSON.parse(JSON.stringify(it.sample)); renderAll(); showPage('overview'); }
+    }));
+    document.querySelectorAll('[data-del-uid]').forEach(b => b.addEventListener('click', () => {
+      state.history = state.history.filter(x => x.uid !== b.dataset.delUid); saveHistoryStore(); renderHistory();
+    }));
+
+    const selB = document.getElementById('cmpBefore'), selA = document.getElementById('cmpAfter');
+    const prevB = selB.value, prevA = selA.value;
+    const opts = state.history.map((h, i) => `<option value="${i}">${getSampleDisplayName(h.sample)} (${fmtHistoryTs(h)})</option>`).join('');
+    selB.innerHTML = opts; selA.innerHTML = opts;
+    if (state.history.length >= 2) {
+      selB.value = (prevB !== '' && state.history[Number(prevB)]) ? prevB : '0';
+      selA.value = (prevA !== '' && state.history[Number(prevA)]) ? prevA : '1';
+    }
+    renderComparison();
+  }
+
+  function renderComparison() {
+    const t = I18N[state.lang];
+    const box = document.getElementById('cmpSummary');
+    const bi = Number(document.getElementById('cmpBefore').value);
+    const ai = Number(document.getElementById('cmpAfter').value);
+    if (!state.history[bi] || !state.history[ai]) { box.innerHTML = ''; return; }
+    const b = evaluate(state.history[bi].sample, state.mode, state.lang);
+    const a = evaluate(state.history[ai].sample, state.mode, state.lang);
+    const dPh = a.ph - b.ph;
+    const bFe = b.pads.iron.m.value, aFe = a.pads.iron.m.value;
+    const feRem = bFe > 0.05 ? ((bFe - aFe) / bFe * 100).toFixed(1) + '%' : t.cmpNA;
+    const bCl = b.pads.cl2.m.value, aCl = a.pads.cl2.m.value;
+    const clRem = bCl > 0.05 ? ((bCl - aCl) / bCl * 100).toFixed(1) + '%' : t.cmpNA;
+    box.innerHTML = [
+      { l: t.cmpPhShift, v: `${dPh >= 0 ? '+' : ''}${dPh.toFixed(2)}`, s: `${b.ph.toFixed(2)} → ${a.ph.toFixed(2)}` },
+      { l: t.cmpFeRem, v: feRem, s: `${bFe.toFixed(2)} → ${aFe.toFixed(2)} ${t.unitMgL}` },
+      { l: t.cmpClRem, v: clRem, s: `${bCl.toFixed(2)} → ${aCl.toFixed(2)} ${t.unitMgL}` }
+    ].map(c => `<div style="background:#FFF;border:1px solid var(--border);border-radius:8px;padding:10px;"><div class="label-xs">${c.l}</div><div class="mono" style="font-size:18px;font-weight:700;">${c.v}</div><div class="mono" style="font-size:11.5px;color:#64748B;">${c.s}</div></div>`).join('');
+  }
+
+  /* ---------------- Calibration Page & SVG Charts ---------------- */
+  function svgChart(title, sub, rows, xLbl, stroke, yMin, yMax) {
+    const mn = state.lang === 'mn';
+    const W=460, H=210, pL=46, pR=14, pT=14, pB=34, pw=W-pL-pR, ph=H-pT-pB;
+    const x0=rows[0].v, x1=rows[rows.length-1].v;
+    const sx = x => pL + ((x-x0)/Math.max(1e-6, x1-x0))*pw;
+    const sy = y => pT + ph - ((y-yMin)/Math.max(1e-6, yMax-yMin))*ph;
+    let g = '';
+    for (let i=0;i<=4;i++){ const yv=yMin+(i/4)*(yMax-yMin), yp=sy(yv); g+=`<line x1="${pL}" y1="${yp}" x2="${W-pR}" y2="${yp}" stroke="#E2E8F0"/><text x="${pL-6}" y="${yp+3}" font-size="9.5" fill="#64748B" text-anchor="end" font-family="JetBrains Mono">${yv.toFixed(2)}</text>`; }
+    const d = rows.map((r,i)=>`${i?'L':'M'}${sx(r.v).toFixed(1)},${sy(r.sig).toFixed(1)}`).join(' ');
+    const dots = rows.map(r=>`<circle cx="${sx(r.v).toFixed(1)}" cy="${sy(r.sig).toFixed(1)}" r="4.8" fill="${cssRgb(r.raw)}" stroke="#0F172A" stroke-width="1"><title>${mn ? r.mnName : r.name} | ${mn ? 'Дохио' : 'Signal'} ${r.sig.toFixed(3)}</title></circle>`).join('');
+    const xt = rows.filter((_,i)=>i===0||i===rows.length-1||i%2===0).map(r=>`<text x="${sx(r.v).toFixed(1)}" y="${H-14}" font-size="9.5" fill="#64748B" text-anchor="middle" font-family="JetBrains Mono">${r.v}</text>`).join('');
+    return `<div class="chart-box"><h4>${title}</h4><div class="sub">${sub}</div><svg class="chart-svg" viewBox="0 0 ${W} ${H}">${g}<path d="${d}" fill="none" stroke="${stroke}" stroke-width="2"/>${dots}${xt}<text x="${pL+pw/2}" y="${H-2}" font-size="10" fill="#475569" text-anchor="middle" font-weight="600">${xLbl}</text></svg></div>`;
+  }
+
+  function renderCalibration() {
+    const t = I18N[state.lang];
+    const mn = state.lang === 'mn';
+    document.getElementById('samplePills').innerHTML = SAMPLES.map(s => {
+      const r = evaluate(s, 'ref', state.lang);
+      return `<button type="button" class="pill ${s.id===state.activeId?'active':''}" data-id="${s.id}"><span class="dot dot-${r.overall}"></span><strong>${s.id}</strong> ${mn ? s.mnName : s.name}</button>`;
+    }).join('');
+    document.getElementById('controlPills').innerHTML = CONTROLS.map(c => {
+      return `<button type="button" class="pill ${c.id===state.activeId?'active':''}" data-id="${c.id}"><span class="dot dot-safe"></span><strong>${c.id}</strong> ${mn ? c.mnName : c.name}</button>`;
+    }).join('');
+    document.querySelectorAll('#samplePills .pill, #controlPills .pill').forEach(b => b.addEventListener('click', () => {
+      const f = SAMPLES.find(x => x.id === b.dataset.id) || CONTROLS.find(x => x.id === b.dataset.id);
+      if (f) { state.activeId = f.id; state.sample = JSON.parse(JSON.stringify(f)); renderAll(); showPage('overview'); }
+    }));
+
+    document.getElementById('calSummaryBody').innerHTML = CAL_SUMMARY.map(c => `<tr>
+      <td><strong>${mn ? c.mnName : c.name}</strong></td>
+      <td class="mono">${mn ? c.mnRange : c.range}</td>
+      <td class="mono">${c.n}</td>
+      <td class="mono">${c.r2.toFixed(4)}</td>
+      <td class="mono">${c.slope.toFixed(4)}</td>
+      <td class="mono">${c.sd.toFixed(4)}</td>
+      <td class="mono">${mn ? c.mnLod : c.lod}</td>
+      <td><span class="badge badge-safe">${t.badgeReady}</span></td>
+    </tr>`).join('');
+
+    document.getElementById('chartsGrid').innerHTML = [
+      svgChart(mn ? '1. Улаан байцаа (pH)' : '1. Red Cabbage (pH)', mn ? 'Дохио (R−G)/(R+G) ба pH утга' : 'Signal (R-G)/(R+G) vs. Target pH', CAL.cabbage, 'pH', '#6D28D9', -0.4, 0.7),
+      svgChart(mn ? '2. Куркума (pH > 8.5)' : '2. Turmeric (pH > 8.5)', mn ? 'Засварласан pH 6 S2 R=239' : 'Corrected pH 6 S2 R=239', CAL.turmeric, 'pH', '#D97706', 0, 0.55),
+      svgChart(mn ? '3. Хар цай (Төмөр - Fe)' : '3. Black Tea (Iron - Fe)', mn ? 'Оптик нягт ба Fe (мг/л)' : 'Optical Density vs. Fe (mg/L)', CAL.iron, mn ? 'Fe (мг/л)' : 'Fe (mg/L)', '#334155', 0, 0.8),
+      svgChart(mn ? '4. Цардуул + NaI (Хлор)' : '4. Starch + NaI (Chlorine)', mn ? 'Улаан сувгийн OD ба Cl₂ (мг/л)' : 'Red OD vs. Cl2 (mg/L)', CAL.chlorine, mn ? 'Cl₂ (мг/л)' : 'Cl2 (mg/L)', '#0F4C81', 0, 0.85)
+    ].join('');
+  }
+
+  /* ---------------- Language Switch (Re-renders Everything!) ---------------- */
+  function setLanguage(lang) {
+    if (state.lang === lang) return;
+    hideTooltip();
+    state.lang = lang;
+    buildVisualSliders();
+    renderCalibration();
+    renderAll();
+    renderHistory();
+  }
+
+  /* ---------------- Event Wiring ---------------- */
+  document.getElementById('langEN').addEventListener('click', () => setLanguage('en'));
+  document.getElementById('langMN').addEventListener('click', () => setLanguage('mn'));
+  document.getElementById('detMatchMode').addEventListener('change', e => { state.mode = e.target.value; renderAll(); renderHistory(); renderCalibration(); });
+  document.getElementById('btnSaveVisual').addEventListener('click', addCurrentToHistory);
+  document.getElementById('btnQuickSave').addEventListener('click', addCurrentToHistory);
+  document.getElementById('btnSaveCurrentHist').addEventListener('click', addCurrentToHistory);
+  document.getElementById('cmpBefore').addEventListener('change', renderComparison);
+  document.getElementById('cmpAfter').addEventListener('change', renderComparison);
+  document.getElementById('histSearch').addEventListener('input', e => { state.histSearch = e.target.value; renderHistory(); });
+  document.querySelectorAll('#histFilterBtns .pill').forEach(b => b.addEventListener('click', () => {
+    state.histFilter = b.dataset.f;
+    document.querySelectorAll('#histFilterBtns .pill').forEach(x => x.classList.toggle('active', x === b));
+    renderHistory();
+  }));
+  document.getElementById('btnClearHist').addEventListener('click', () => {
+    if (confirm(I18N[state.lang].confirmClear)) { state.history = []; saveHistoryStore(); renderHistory(); }
+  });
+  document.getElementById('btnExportCsv').addEventListener('click', () => {
+    const lines = ['Timestamp,Sample,pH,Iron_mgL,Chlorine_mgL,Verdict'];
+    state.history.forEach(h => {
+      const ev = evaluate(h.sample, state.mode, state.lang);
+      const name = getSampleDisplayName(h.sample).replace(/"/g, '""');
+      lines.push(`"${fmtHistoryTs(h)}","${name}",${ev.ph.toFixed(2)},${ev.pads.iron.m.value.toFixed(2)},${ev.pads.cl2.m.value.toFixed(2)},${ev.overall}`);
+    });
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'hydroscan_history.csv'; a.click();
+  });
+
+  // Initialize
+  loadHistory();
+  buildVisualSliders();
+  renderCalibration();
+  renderAll();
+  renderHistory();
+  drawOverlay();
+})();
+</script>
+</body>
+</html>
